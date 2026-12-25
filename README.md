@@ -51,7 +51,7 @@ A Szerkesztés lap „Frissítés az internetről” gombja letölti a `https://
 
 A szerkesztőben felvett fájlt a program zipbe csomagolja, ha nem az, így a `html/gamezip/` mappába mindig zip kerül.
 
-A feltöltendő `katalogus.json` az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt készül, a program melletti `upload/` mappába (Linuxon és macOS-en a felhasználói adatok közé), a kiszolgálóval azonos szerkezetben. Mellé kerülnek azok a zipek és képek, amelyek a kint lévő adatbázisban még nem szerepelnek. Ablak nélkül: `TVC-tar --kiadas`.
+A feltöltendő `katalogus.json` az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt készül, a program melletti `upload/` mappába (Linuxon és macOS-en a felhasználói adatok közé). Ablak nélkül: `TVC-tar --kiadas`.
 
 ## A gyűjtemény
 

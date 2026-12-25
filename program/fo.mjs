@@ -40,7 +40,7 @@ const IRO=Object.fromEntries(Object.entries(MENT).map(([n,f])=>[n,sorban(muvelet
 IRO.feltoltes=muvelet(async k=>{const q=new URL(k.url).searchParams,b=Buffer.from(await k.arrayBuffer());if(!b.length||b.length>2**27)throw Error('A fájl üres vagy túl nagy.');return {nev:await KAT.felvesz(q.get('fajta'),q.get('nev')||'',b)}});
 IRO.frissites=sorban(muvelet(frissit));
 IRO['net/megnez']=sorban(muvelet(NET.megnez));IRO['net/atvesz']=sorban(muvelet(NET.atvesz));
-IRO['net/kiad']=sorban(muvelet(async()=>{const o=await NET.kiad(UPLOAD);shell.openPath(o.mappa);return o}));
+IRO['net/kiad']=sorban(muvelet(async()=>{const o=await NET.kiad(UPLOAD);shell.showItemInFolder(o.fajl);return o}));
 const MELLEKLET=muvelet(async k=>{const {id,i}=await k.json(),h=await shell.openPath(melleklet(id,i));if(h)throw Error(h)});
 async function helyi(ut){
   const js=ut==='adatok.js'?KAT.adatokJs():ut==='lemezek.js'?KAT.lemezekJs():null;if(js)return new Response(js,{headers:{'content-type':TIPUS['.js'],'cache-control':'no-store'}});
@@ -134,7 +134,7 @@ else{
     // --gyujtemeny <GameBase mappa>: az új programok átvétele ablak nélkül
     const gb=process.argv.indexOf('--gyujtemeny');
     if(gb>0)try{const o=await KAT.atvesz(process.argv[gb+1]);console.log(JSON.stringify(o,null,1));return app.exit(0)}catch(e){console.log('HIBA:',e.message);return app.exit(1)}
-    // --kiadas: a tvc.homeserver.hu-ra feltöltendő fájlok az upload mappába, ablak nélkül
+    // --kiadas: a tvc.homeserver.hu-ra feltöltendő katalogus.json az upload mappába, ablak nélkül
     if(process.argv.includes('--kiadas'))try{console.log(JSON.stringify(await NET.kiad(UPLOAD)));return app.exit(0)}catch(e){console.log('HIBA:',e.message);return app.exit(1)}
     const lista=process.argv.indexOf('--parancsok');
     if(lista>0){await fs.writeFile(process.argv[lista+1],JSON.stringify(await osszes(),null,1));return app.exit(0)}
