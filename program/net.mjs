@@ -38,7 +38,7 @@ export function ellenoriz(D){
   if(D?.forma!==FORMA||!Array.isArray(D.programok)||!D.programok.length||typeof D.fajlok!=='object'||!D.fajlok)throw Error('Az internetes adatbázis hibás.');
   const sz=x=>typeof x==='string',id=new Set;
   for(const p of D.programok){
-    const jo=p&&sz(p.id)&&/^[a-z0-9][\w.-]*$/i.test(p.id)&&!id.has(p.id)&&[p.c,p.k,p.m,p.l,p.y].every(sz)&&p.c&&Number.isInteger(p.e)&&(!p.y||/^https?:\/\/\S+$/.test(p.y))&&[p.ny,p.er].every(x=>x===undefined||sz(x))
+    const jo=p&&sz(p.id)&&/^[a-z0-9][\w.-]*$/i.test(p.id)&&!id.has(p.id)&&[p.c,p.k,p.m,p.l].every(sz)&&p.c&&Number.isInteger(p.e)&&(!p.y||/^https?:\/\/\S+$/.test(p.y))&&[p.y,p.ny,p.er].every(x=>x===undefined||sz(x))
       &&Array.isArray(p.p)&&p.p.every(sz)&&Array.isArray(p.v)&&p.v.length&&p.v.every(v=>Array.isArray(v)&&[v[0],v[1],v[2],v[4],v[5]].every(sz)&&Number.isInteger(v[3])&&[v[6]||[],v[7]||[]].every(L=>Array.isArray(L)&&L.every(sz))&&(v[8]===undefined||v[8]&&typeof v[8]==='object'))
       &&(p.x===undefined||Array.isArray(p.x)&&p.x.every(x=>Array.isArray(x)&&x.length===2&&x.every(sz)))
       &&fajllista(p).every(f=>{const [fajta,...n]=f.split('/'),i=D.fajlok[f];return n.length===1&&!/[\\:*?"<>|\x00-\x1f]|^\./.test(n[0])&&KAT.TIPUSOK[fajta].test(n[0])&&Array.isArray(i)&&Number.isInteger(i[0])&&i[0]<=HATAR&&/^[0-9a-f]{64}$/.test(i[1])});
