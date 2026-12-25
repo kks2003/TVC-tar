@@ -5,7 +5,7 @@ Videoton TV-Computer programok katalógusa, a freeTVC és az Ep128web emulátorr
 
 Telepítés
 - Ubuntu, Debian, Linux Mint: a .deb fájl, dupla kattintással vagy így:
-    sudo apt install ./tvc-tar_1.0.0_amd64.deb
+    sudo apt install ./tvc-tar_1.1.0_amd64.deb
 - Más Linux: a .tar.gz kicsomagolása a végleges helyére, majd a mappában: ./telepites.sh
 
 A freeTVC-hez Ubuntu 24.04, Debian 13, Fedora 40 vagy újabb kell. A WinTVC csak Windowson fut.

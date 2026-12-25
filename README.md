@@ -2,7 +2,7 @@
 
 Asztali program a Videoton TV-Computer programjainak listázására, indítására és szerkesztésére, a GameBase mintájára, de csak TVC-re szabva.
 
-**Változat:** 1.0.0. A kész telepítők a [kiadásoknál](https://github.com/kks2003/TVC-tar/releases) vannak, Windowsra, Linuxra és macOS-re, az emulátorokkal és a teljes gyűjteménnyel együtt.
+**Változat:** 1.1.0. A kész telepítők a [kiadásoknál](https://github.com/kks2003/TVC-tar/releases) vannak, Windowsra, Linuxra és macOS-re, az emulátorokkal és a teljes gyűjteménnyel együtt.
 
 ## Futtatás
 
@@ -39,6 +39,16 @@ A „Teljes képernyőn” jelölő mindhárom emulátorra érvényes, és a pro
 Ezeknél a program mappája nem írható, ezért a módosított katalógus, a felvett fájlok és a freeTVC másolata a felhasználó mappájába kerül (`~/.config/TVC-tár`, illetve `~/Library/Application Support/TVC-tár`); ami ott nincs, azt a program a csomagból veszi. Aki már mentett, annál a saját katalógusa marad, a frissítés új programjai nem jelennek meg benne maguktól.
 
 A macOS-es program aláírását a `program/macalairas.mjs` készíti az [rcodesign](https://github.com/indygreg/apple-platform-rs) segítségével. Az Apple-nél nincs bejegyezve, ezért első indításkor engedélyezni kell (Adatvédelem és biztonság > Megnyitás mindenképp).
+
+## Frissítés az internetről
+
+A Szerkesztés lap „Frissítés az internetről” gombja letölti a `https://tvc.homeserver.hu/tvctar/katalogus.json` adatbázist, összeveti a sajáttal, és megmutatja, mi új, mi módosult és mi került ki. Magától soha nem indul el. Jóváhagyás után csak a változáshoz kellő fájlokat tölti le: a zipeket a `html/gamezip/`, a képeket a `html/gamepic/`, a mellékleteket a `tvctar/mellekletek/` mappából. A kiszolgáló mappáit nem nézi, csak az adatbázist.
+
+- Amit valaki a saját gépén átírt, az úgy marad; amit törölt, nem jön vissza. Ehhez az utoljára átvett kiadás a `gyujtemeny/alap.json` fájlban van.
+- A lecserélt és kikerült fájlok a `kuka/` mappába mennek.
+- Minden fájl méretét és SHA-256 értékét az adatbázis tartalmazza. Ha a kiszolgálón más van fent, az a program kimarad, és a következő frissítéskor újra sorra kerül.
+
+A feltöltendő mappát az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt lehet elkészíteni, vagy ablak nélkül: `TVC-tar --kiadas <mappa>`. A szerkezete azonos a kiszolgálóéval. Csak azok a fájlok kerülnek bele, amelyek a kint lévő adatbázisban nincsenek vagy mások, elsőre tehát mind. A `tvctar/katalogus.json` legyen az utolsó, amit feltöltesz.
 
 ## A gyűjtemény
 

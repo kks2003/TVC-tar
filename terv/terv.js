@@ -338,6 +338,26 @@ if(GY){
   $('#osszeg').textContent=`${P.length} program, ${P.reduce((s,p)=>s+p.v.length,0)} változat.`;$('#osszeg2').textContent='';
 }
 const hiany=f=>P.filter(f).length;$('#nincsev').textContent=hiany(p=>!p.e);$('#nincskesz').textContent=hiany(p=>p.k==='Ismeretlen');$('#nincsfajl').textContent=hiany(p=>p.v.some(x=>!x.f));
+// --- frissítés az internetről: előbb megmutatja, mi változna, és csak jóváhagyás után tölt le
+$('#netfriss').hidden=$('#netkiad').hidden=!HELYBEN;
+const nevsor=(cim,L)=>L.length?`<details><summary>${cim}: <b>${L.length}</b></summary><p>${L.map(v).join('<br>')}</p></details>`:'';
+const mekkora=b=>b<1e6?Math.max(1,Math.round(b/1024))+' KB':(b/2**20).toLocaleString('hu',{maximumFractionDigits:1})+' MB';
+const F=$('#frissdoboz');let folyik=false;
+F.addEventListener('cancel',e=>{if(folyik)e.preventDefault()});$('#fmegse').onclick=()=>F.close();
+$('#netfriss').addEventListener('click',async()=>{if(!elhagy())return;const b=$('#netfriss'),s=b.textContent;b.disabled=true;b.textContent='Keresés…';
+  const r=await kuld('net/megnez',{});b.disabled=false;b.textContent=s;if(r.hiba)return uzen(r.hiba);
+  const van=r.uj.length+r.modosult.length+r.kikerult.length;if(!van)return uzen('A gyűjteményed naprakész.'+(r.megtartva.length?` ${r.megtartva.length} programnál a te módosításod maradt.`:''));
+  $('#ftart').innerHTML=nevsor('Új program',r.uj)+nevsor('Módosult',r.modosult)+nevsor('Kikerült, a kukába megy',r.kikerult)+nevsor('A te módosításod marad',r.megtartva)+`<p>${r.fajl?`Letöltendő: ${r.fajl} fájl, ${mekkora(r.meret)}.`:'Fájlt nem kell letölteni.'}</p>`;
+  $('#fmehet').hidden=false;$('#fmegse').hidden=false;F.showModal()});
+$('#fmehet').addEventListener('click',async()=>{folyik=true;$('#fmehet').hidden=$('#fmegse').hidden=true;$('#ftart').innerHTML='<p>Letöltés…</p><progress></progress>';
+  const t=setInterval(async()=>{const a=await fetch('net/allas').then(r=>r.json()).catch(()=>null),h=$('#ftart progress');if(a&&a.ossz&&h){h.max=a.ossz;h.value=a.kesz;$('#ftart p').textContent=`Letöltés: ${a.kesz} / ${a.ossz} fájl`}},400);
+  const r=await kuld('net/atvesz',{});clearInterval(t);folyik=false;
+  const vege=r.hiba||`Átvéve: ${r.uj.length} új, ${r.modosult.length} módosult, ${r.kikerult.length} kikerült.`;
+  if(r.hiba||!r.kimaradt){F.close();return r.hiba?uzen(vege):ujratolt(vege)}
+  $('#ftart').innerHTML=`<p>${v(vege)}</p><p>${r.kimaradt} program kimaradt, mert nem jött le minden fájlja. A következő frissítés újra megpróbálja.</p><p>${r.hibak.map(v).join('<br>')}</p>`;
+  $('#fmegse').hidden=false;$('#fmegse').textContent='Rendben';$('#fmegse').onclick=()=>ujratolt(vege)});
+$('#kiadgomb').addEventListener('click',async()=>{if(!elhagy())return;const b=$('#kiadgomb');b.disabled=true;$('#kiaderedmeny').textContent='Készül…';const r=await kuld('net/kiad',{});b.disabled=false;
+  $('#kiaderedmeny').textContent=r.megse?'':r.hiba||`Kész: ${r.mappa} (${r.program} program, ${r.fajl} új vagy megváltozott fájl). A mappa tartalmát a tárhely gyökerébe töltsd fel, a tvctar/katalogus.json fájlt utoljára.`});
 $('#frissites').hidden=!HELYBEN||CSAKWIN;$$('[data-proba]').forEach(b=>b.hidden=HELYBEN);
 $('#frissites').addEventListener('click',async()=>{if(!elhagy())return;const b=$('#frissites'),s=b.textContent;b.disabled=true;b.textContent='Beolvasás…';
   const r=await kuld('frissites',{});b.disabled=false;b.textContent=s;if(r.hiba)uzen(r.hiba);else if(!r.megse)r.valtozat?ujratolt(`Átvéve a GameBase-ből: ${r.program} új program, ${r.valtozat} változat.`):uzen('A GameBase-ben nincs új program.')});

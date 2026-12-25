@@ -8,6 +8,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {CSOMAG,allapot,indit,melleklet,osszes,zipje} from './inditas.mjs';
 import * as KAT from './katalogus.mjs';
+import * as NET from './net.mjs';
 
 const ITT=path.dirname(path.dirname(fileURLToPath(import.meta.url))),CIM='tvctar://app/';
 const EMU='https://kks2003.github.io/Ep128web/';
@@ -38,6 +39,10 @@ const sorban=f=>k=>sor=sor.then(()=>f(k));
 const IRO=Object.fromEntries(Object.entries(MENT).map(([n,f])=>[n,sorban(muvelet(async k=>f(await k.json())))]));
 IRO.feltoltes=muvelet(async k=>{const q=new URL(k.url).searchParams,b=Buffer.from(await k.arrayBuffer());if(!b.length||b.length>2**27)throw Error('A fájl üres vagy túl nagy.');return {nev:await KAT.tarol(q.get('fajta'),q.get('nev')||'',b)}});
 IRO.frissites=sorban(muvelet(frissit));
+IRO['net/megnez']=sorban(muvelet(NET.megnez));IRO['net/atvesz']=sorban(muvelet(NET.atvesz));
+IRO['net/kiad']=sorban(muvelet(async()=>{
+  const v=await dialog.showOpenDialog({title:'Hova készüljön a feltöltendő mappa?',properties:['openDirectory','createDirectory']});if(v.canceled)return {megse:true};
+  const o=await NET.kiad(v.filePaths[0]);shell.openPath(o.mappa);return o}));
 const MELLEKLET=muvelet(async k=>{const {id,i}=await k.json(),h=await shell.openPath(melleklet(id,i));if(h)throw Error(h)});
 async function helyi(ut){
   const js=ut==='adatok.js'?KAT.adatokJs():ut==='lemezek.js'?KAT.lemezekJs():null;if(js)return new Response(js,{headers:{'content-type':TIPUS['.js'],'cache-control':'no-store'}});
@@ -127,10 +132,13 @@ else{
   app.whenReady().then(async()=>{
     if(process.platform!=='darwin')Menu.setApplicationMenu(null);
     protocol.handle('tvctar',k=>{const u=new URL(k.url),ut=decodeURIComponent(u.pathname).slice(1);
-      return u.host!=='app'?NINCS.clone():ut==='emulatorok'?json(allapot()):ut==='indit'?inditas(k):Object.hasOwn(IRO,ut)?IRO[ut](k):ut==='melleklet'?MELLEKLET(k):ut.startsWith('emu/')?emulator(ut.slice(4)+u.search):helyi(ut)});
+      return u.host!=='app'?NINCS.clone():ut==='emulatorok'?json(allapot()):ut==='net/allas'?json(NET.allas):ut==='indit'?inditas(k):Object.hasOwn(IRO,ut)?IRO[ut](k):ut==='melleklet'?MELLEKLET(k):ut.startsWith('emu/')?emulator(ut.slice(4)+u.search):helyi(ut)});
     // --gyujtemeny <GameBase mappa>: az új programok átvétele ablak nélkül
     const gb=process.argv.indexOf('--gyujtemeny');
     if(gb>0)try{const o=await KAT.atvesz(process.argv[gb+1]);console.log(JSON.stringify(o,null,1));return app.exit(0)}catch(e){console.log('HIBA:',e.message);return app.exit(1)}
+    // --kiadas <mappa>: a tvc.homeserver.hu-ra feltöltendő mappa előállítása ablak nélkül
+    const ki=process.argv.indexOf('--kiadas');
+    if(ki>0)try{console.log(JSON.stringify(await NET.kiad(process.argv[ki+1])));return app.exit(0)}catch(e){console.log('HIBA:',e.message);return app.exit(1)}
     const lista=process.argv.indexOf('--parancsok');
     if(lista>0){await fs.writeFile(process.argv[lista+1],JSON.stringify(await osszes(),null,1));return app.exit(0)}
     const a=nyit();
