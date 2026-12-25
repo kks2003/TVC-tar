@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {CSOMAG,allapot,indit,melleklet,osszes,zipje} from './inditas.mjs';
+import {CSOMAG,allapot,indit,melleklet,osszes,takarit,zipje} from './inditas.mjs';
 import * as KAT from './katalogus.mjs';
 import * as NET from './net.mjs';
 
@@ -141,6 +141,9 @@ else{
     if(ki>0)try{console.log(JSON.stringify(await NET.kiad(process.argv[ki+1])));return app.exit(0)}catch(e){console.log('HIBA:',e.message);return app.exit(1)}
     const lista=process.argv.indexOf('--parancsok');
     if(lista>0){await fs.writeFile(process.argv[lista+1],JSON.stringify(await osszes(),null,1));return app.exit(0)}
+    // --takarit: a programok/ kibontott másolatainak törlése most, a fél nap kivárása nélkül
+    if(process.argv.includes('--takarit')){const L=await takarit(0);console.log('TÖRÖLVE:',L.length);return app.exit(0)}
+    if(!PROBA)setTimeout(()=>takarit().catch(()=>{}),5000);
     const a=nyit();
     app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)nyit()});
     if(PROBA){

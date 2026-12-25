@@ -7,7 +7,7 @@ import {closeSync,existsSync,openSync,readFileSync} from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
-import {TIPUSOK,hol,nyit,programok as katalogus,van} from './katalogus.mjs';
+import {TIPUSOK,hol,nevek,nyit,programok as katalogus,van} from './katalogus.mjs';
 import {kicsomagol} from './zip.mjs';
 
 const ITT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -68,9 +68,9 @@ export function melleklet(id,i){
 // amíg a gyűjteményben ki nem cserélik a zipet (.forras: a kibontott zip mérete és ideje).
 async function fajl(p,x){
   if(!x.zip)throw Error('Ehhez a programhoz nincs fájl a gyűjteményben.');
-  const mappa=path.join(await programok(),(p.helyi?'helyi-':'')+x.zip.normalize('NFD').replace(/[^\w.+-]/g,'_')),nev=path.join(mappa,...biztos(x.f).split('/'));
+  const mappa=path.join(await programok(),(p.helyi?'helyi-':'')+mappanev(x.zip)),nev=path.join(mappa,...biztos(x.f).split('/'));
   const s=!p.helyi&&await fs.stat(hol('jatekok',x.zip)).catch(()=>null),forras=s?s.size+' '+Math.round(s.mtimeMs):'';
-  if(existsSync(nev)&&(!forras||forras===await fs.readFile(path.join(mappa,'.forras'),'utf8').catch(()=>'')))return nev;
+  if(existsSync(nev)&&(!forras||forras===await fs.readFile(path.join(mappa,'.forras'),'utf8').catch(()=>''))){const m=new Date;await fs.utimes(path.join(mappa,'.forras'),m,m).catch(()=>{});return nev}
   const b=await zipje(x.zip,p.helyi);
   const L=/\.zip$/i.test(x.zip)?kicsomagol(b):[{nev:x.f,adat:b}],fo=L.find(f=>f.nev===x.f)||L.find(f=>f.nev.toLowerCase()===x.f.toLowerCase());
   if(!fo)throw Error(`A ${x.zip} fájlban nincs ${x.f}.`);
@@ -81,6 +81,37 @@ async function fajl(p,x){
   await fs.mkdir(path.dirname(nev),{recursive:true});await fs.writeFile(nev,fo.adat);   // utoljára: ha ez megvan, a többi is
   if(forras)await fs.writeFile(path.join(mappa,'.forras'),forras);
   return nev;
+}
+const mappanev=zip=>zip.normalize('NFD').replace(/[^\w.+-]/g,'_');
+// A programok/ csak munkahely: a fél napja nem használt mappákat induláskor eltakarítjuk. Ami nem egyezik bájtra a zippel
+// (az emulátorból lemezre mentettek bele), vagy aminek a zipje nincs meg, az marad.
+export async function takarit(kor=432e5){
+  const M=await programok();
+  const zipek=new Map((await nevek('jatekok')).map(n=>[mappanev(n),n])),ki=[];
+  for(const d of await fs.readdir(M,{withFileTypes:true})){
+    if(!d.isDirectory())continue;
+    const m=path.join(M,d.name);
+    if(d.name.startsWith('.torol-')){await fs.rm(m,{recursive:true,force:true}).catch(()=>{});continue}
+    const pihen=async()=>Date.now()-(await fs.stat(path.join(m,'.forras')).catch(()=>fs.stat(m))).mtimeMs>=kor;
+    try{
+      if(!zipek.has(d.name)||!await pihen()||!await erintetlen(m,zipek.get(d.name))||!await pihen())continue;
+      const t=path.join(M,'.torol-'+d.name);await fs.rename(m,t);ki.push(d.name);await fs.rm(t,{recursive:true,force:true});
+    }catch{}   // épp használja valami: majd legközelebb
+  }
+  return ki;
+}
+async function erintetlen(m,zip){
+  const b=await fs.readFile(hol('jatekok',zip)),kell=new Map,tesz=(n,adat)=>kell.set(path.normalize(n).toLowerCase(),adat);
+  if(/\.zip$/i.test(zip))for(const f of kicsomagol(b))tesz(biztos(f.nev),f.adat);
+  else for(const n of [zip,...katalogus().flatMap(p=>p.v.filter(v=>v[1]===zip).map(v=>v[2]))])tesz(biztos(n),b);
+  for(const [n,adat] of [...kell])if(/\.(dsk|img)$/i.test(n))for(const l of lemezFajlok(adat)||[])tesz(path.join(path.dirname(n),'lemezrol',l.nev.replaceAll('\\','/')),l.adat);
+  for(const f of await fs.readdir(m,{recursive:true,withFileTypes:true})){
+    if(f.isDirectory())continue;
+    const ut=path.join(f.parentPath,f.name),n=path.relative(m,ut).toLowerCase();
+    if(f.name==='.forras'||/^(inditas-\w+|upm-inditas)\.txt$/.test(f.name)||n.endsWith('-8bit.wav')&&!kell.has(n)&&kell.has(n.replace('-8bit','')))continue;   // ezeket mi készítettük
+    if(!kell.has(n)||!Buffer.from(kell.get(n)).equals(await fs.readFile(ut)))return false;
+  }
+  return true;
 }
 // a freeTVC ékezetes fájlnevet sem nyit meg
 const biztos=n=>process.platform==='win32'?n.replaceAll('\\','/').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^ -~]/g,'_'):n;
