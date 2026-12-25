@@ -10,6 +10,7 @@ const ITT=path.dirname(import.meta.dirname);
 export const TIPUSOK={jatekok:/\.(zip|cas|dsk|img|crt|bin|wav|ttp)$/i,kepek:/\.(gif|png|jpe?g|webp)$/i,mellekletek:/\.(jpe?g|png|gif|bmp|pdf|txt|zip)$/i};
 const BOVITOK=['256k++','VT-DOS','UPM','GameCard','Multichip','2dfx'];
 let K=null,HELY='',GYARI='';
+const kis=s=>s.toLowerCase();
 // gyari: a programmal együtt települt, írásvédett gyűjtemény (Linux, macOS); ami a sajátban nincs meg, azt onnan vesszük
 export function nyit(mappa,gyari=''){
   HELY=mappa;GYARI=gyari;K=null;
@@ -139,23 +140,41 @@ export async function atvesz(gb){
 const ALAP=()=>path.join(HELY,'alap.json');
 export async function alapotOlvas(){
   try{return JSON.parse(await fs.readFile(ALAP(),'utf8'))}catch(e){if(e.code!=='ENOENT')throw Error('Hibás fájl: '+ALAP())}
-  const elsok=await fs.readdir(path.join(HELY,'mentesek')).catch(()=>[]),elso=elsok.filter(n=>/^katalogus-.*\.json$/.test(n)).sort()[0];
-  for(const f of [GYARI&&path.join(GYARI,'katalogus.json'),elso&&path.join(HELY,'mentesek',elso)])if(f&&existsSync(f))return {elso:JSON.parse(await fs.readFile(f,'utf8')).programok};
-  return {elso:programok()};
+  // még nem volt frissítés: a gyűjtemény az első módosítása előtt
+  const elso=(await fs.readdir(path.join(HELY,'mentesek')).catch(()=>[])).filter(n=>/^katalogus-.*\.json$/.test(n)).sort()[0];
+  for(const f of [GYARI&&path.join(GYARI,'katalogus.json'),elso&&path.join(HELY,'mentesek',elso)])if(f&&existsSync(f)){const {programok,lemezek}=JSON.parse(await fs.readFile(f,'utf8'));return {programok,lemezek}}
+  return {programok:programok(),lemezek:lemezek()};
 }
 export async function alapotIr(a){await fs.mkdir(HELY,{recursive:true});await fs.writeFile(ALAP()+'.uj',JSON.stringify(a));await fs.rename(ALAP()+'.uj',ALAP())}
-export async function frissul(O,letoltve){
+export async function frissul(tetelek,B,lemezek,ujalap,atnevezo,fajllista){
   await alap();
-  const regi=K.programok.flatMap(fajljai);
-  for(const [f,b] of letoltve){
-    const [fajta,nev]=f.split('/'),h=hely(fajta,nev);await fs.mkdir(hely(fajta),{recursive:true});
-    if(existsSync(h)){const m=path.join(HELY,'kuka',fajta);await fs.mkdir(m,{recursive:true});await fs.rename(h,path.join(m,existsSync(path.join(m,nev))?Date.now()+'-'+nev:nev))}
-    await fs.writeFile(h+'.uj',b);await fs.rename(h+'.uj',h);
+  const regi=K.programok.flatMap(fajljai),{atirt}=ujalap,kesz=new Map;
+  // egy letöltött fájl a helyére; ha ilyen néven más van, és azt másik program használja, új nevet kap, különben a régi a kukába megy
+  const helyez=async(f,id)=>{
+    if(kesz.has(f))return kesz.get(f);
+    const [fajta,nev]=f.split('/'),b=B.get(f),regiut=hol(fajta,(atirt[f]||f).split('/')[1]),ide=path.basename(regiut);let n;
+    const masik=K.programok.some(p=>p.id!==id&&fajljai(p).some(s=>kis(s)===kis(fajta+'|'+ide)));
+    if(!existsSync(regiut)||masik||b.equals(await fs.readFile(regiut)))n=await tarol(fajta,existsSync(regiut)&&!masik?ide:nev,b);
+    else{
+      const h=hely(fajta,ide);await fs.mkdir(hely(fajta),{recursive:true});
+      if(existsSync(h)){const m=path.join(HELY,'kuka',fajta);await fs.mkdir(m,{recursive:true});await fs.rename(h,path.join(m,existsSync(path.join(m,ide))?Date.now()+'-'+ide:ide))}
+      await fs.writeFile(h+'.uj',b);await fs.rename(h+'.uj',h);n=ide;
+    }
+    const ki=fajta+'/'+n;if(ki===f)delete atirt[f];else atirt[f]=ki;kesz.set(f,ki);return ki;
+  };
+  for(const t of tetelek){
+    let o=t.o&&K.programok.find(p=>p.id===t.s.id);
+    if(!o){
+      const u=K.programok.find(p=>p.id===t.s.id);if(u)u.id=szabadId(u.id,[...K.programok,...ujalap.programok].map(p=>p.id));   // véletlenül azonos azonosító
+      o={id:t.s.id};K.programok.push(o);
+    }
+    if(t.mezok.includes('pv')){
+      const nevek={};for(const f of fajllista(t.s))nevek[f]=t.kell.includes(f)?await helyez(f,t.s.id):atirt[f]||f;
+      const q=atnevezo(t.s,f=>nevek[f]);o.p=q.p;o.v=q.v;
+      t.s.v.forEach((v,i)=>{const l=lemezek[v[1]+'|'+v[2]],k=q.v[i][1]+'|'+v[2];if(l)K.lemezek[k]=l;else delete K.lemezek[k]});
+    }
+    for(const m of t.mezok)if(m!=='pv'){if(t.s[m]===undefined)delete o[m];else o[m]=t.s[m]}
   }
-  K.programok=O.programok;
-  for(const p of O.D.programok)for(const v of p.v){   // a lemezek tartalma a helyi fájlnéven
-    const l=O.D.lemezek?.[v[1]+'|'+v[2]];if(typeof l==='string')K.lemezek[(O.atirt['jatekok/'+v[1]]||'jatekok/'+v[1]).slice(8)+'|'+v[2]]=l}
-  K.ismert=[...new Set([...K.ismert||[],...O.D.programok.flatMap(p=>p.v.map(v=>v[8]?.ga)).filter(Boolean)])];
-  await kukaba(regi);await kiir();
-  await alapotIr({programok:O.D.programok,fajlok:O.D.fajlok,atirt:O.atirt});
+  K.ismert=[...new Set([...K.ismert||[],...ujalap.programok.flatMap(p=>p.v.map(v=>v[8]?.ga)).filter(Boolean)])];
+  await kukaba(regi);await kiir();await alapotIr(ujalap);
 }

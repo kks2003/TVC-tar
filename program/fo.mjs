@@ -41,8 +41,8 @@ IRO.feltoltes=muvelet(async k=>{const q=new URL(k.url).searchParams,b=Buffer.fro
 IRO.frissites=sorban(muvelet(frissit));
 IRO['net/megnez']=sorban(muvelet(NET.megnez));IRO['net/atvesz']=sorban(muvelet(NET.atvesz));
 IRO['net/kiad']=sorban(muvelet(async()=>{
-  const v=await dialog.showOpenDialog({title:'Hova készüljön a feltöltendő mappa?',properties:['openDirectory','createDirectory']});if(v.canceled)return {megse:true};
-  const o=await NET.kiad(v.filePaths[0]);shell.openPath(o.mappa);return o}));
+  const v=await dialog.showSaveDialog({title:'Hova készüljön az adatbázis?',defaultPath:'katalogus.json',filters:[{name:'Adatbázis',extensions:['json']}]});if(v.canceled)return {megse:true};
+  const o=await NET.kiad(v.filePath);shell.showItemInFolder(o.fajl);return o}));
 const MELLEKLET=muvelet(async k=>{const {id,i}=await k.json(),h=await shell.openPath(melleklet(id,i));if(h)throw Error(h)});
 async function helyi(ut){
   const js=ut==='adatok.js'?KAT.adatokJs():ut==='lemezek.js'?KAT.lemezekJs():null;if(js)return new Response(js,{headers:{'content-type':TIPUS['.js'],'cache-control':'no-store'}});
@@ -136,7 +136,7 @@ else{
     // --gyujtemeny <GameBase mappa>: az új programok átvétele ablak nélkül
     const gb=process.argv.indexOf('--gyujtemeny');
     if(gb>0)try{const o=await KAT.atvesz(process.argv[gb+1]);console.log(JSON.stringify(o,null,1));return app.exit(0)}catch(e){console.log('HIBA:',e.message);return app.exit(1)}
-    // --kiadas <mappa>: a tvc.homeserver.hu-ra feltöltendő mappa előállítása ablak nélkül
+    // --kiadas <fájl>: a tvc.homeserver.hu-ra feltöltendő katalogus.json elkészítése ablak nélkül
     const ki=process.argv.indexOf('--kiadas');
     if(ki>0)try{console.log(JSON.stringify(await NET.kiad(process.argv[ki+1])));return app.exit(0)}catch(e){console.log('HIBA:',e.message);return app.exit(1)}
     const lista=process.argv.indexOf('--parancsok');

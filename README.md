@@ -42,13 +42,14 @@ A macOS-es program aláírását a `program/macalairas.mjs` készíti az [rcodes
 
 ## Frissítés az internetről
 
-A Szerkesztés lap „Frissítés az internetről” gombja letölti a `https://tvc.homeserver.hu/tvctar/katalogus.json` adatbázist, összeveti a sajáttal, és megmutatja, mi új, mi módosult és mi került ki. Magától soha nem indul el. Jóváhagyás után csak a változáshoz kellő fájlokat tölti le: a zipeket a `html/gamezip/`, a képeket a `html/gamepic/`, a mellékleteket a `tvctar/mellekletek/` mappából. A kiszolgáló mappáit nem nézi, csak az adatbázist.
+A Szerkesztés lap „Frissítés az internetről” gombja letölti a `https://tvc.homeserver.hu/tvctar/katalogus.json` adatbázist, összeveti a sajáttal, és megmutatja, mi új és mi módosult. Magától soha nem indul el. Jóváhagyás után csak az új vagy megváltozott programok fájljait tölti le: a zipeket a `html/gamezip/`, a képeket a `html/gamepic/` mappából. A kiszolgáló mappáit nem nézi, csak az adatbázist, a mellékletekkel pedig nem foglalkozik.
 
-- Amit valaki a saját gépén átírt, az úgy marad; amit törölt, nem jön vissza. Ehhez az utoljára átvett kiadás a `gyujtemeny/alap.json` fájlban van.
-- A lecserélt és kikerült fájlok a `kuka/` mappába mennek.
-- Minden fájl méretét és SHA-256 értékét az adatbázis tartalmazza. Ha a kiszolgálón más van fent, az a program kimarad, és a következő frissítéskor újra sorra kerül.
+- Ami csak a saját gyűjteményben van meg, az marad. Amit valaki átírt, az is marad, és amit törölt, nem jön vissza. Ehhez az utoljára átvett kiadás a `gyujtemeny/alap.json` fájlban van.
+- A lecserélt fájlok a `kuka/` mappába mennek.
+- Ha egy program valamelyik fájlja nincs fent, a program kimarad, és a következő frissítéskor újra sorra kerül.
+- Az adatbázisból törölt program a már meglévő gyűjteményekben megmarad.
 
-A feltöltendő mappát az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt lehet elkészíteni, vagy ablak nélkül: `TVC-tar --kiadas <mappa>`. A szerkezete azonos a kiszolgálóéval. Csak azok a fájlok kerülnek bele, amelyek a kint lévő adatbázisban nincsenek vagy mások, elsőre tehát mind. A `tvctar/katalogus.json` legyen az utolsó, amit feltöltesz.
+A feltöltendő `katalogus.json` az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt készül, vagy ablak nélkül: `TVC-tar --kiadas <fájl>`.
 
 ## A gyűjtemény
 
