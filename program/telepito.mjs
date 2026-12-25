@@ -9,7 +9,7 @@ if(!ki){console.error('Használat: node program/telepito.mjs <TVC-tar mappa> <Ep
 const {version}=JSON.parse(fs.readFileSync(path.join(ITT,'package.json'),'utf8')),S=path.join(path.dirname(path.resolve(ki)),'telepito-anyag');
 if(fs.existsSync(S))throw Error('Már létezik: '+S);
 const masol=(a,b,kihagy=[])=>fs.cpSync(a,b,{recursive:true,filter:f=>!kihagy.includes(path.relative(a,f).replaceAll('\\','/'))});
-masol(be,path.join(S,'program'),['gyujtemeny','programok','emulatorok/freetvc/freetvc.ini','emulatorok/freetvc/layout.ini','emulatorok/ep128web']);
+masol(be,path.join(S,'program'),['gyujtemeny','programok','upload','emulatorok/freetvc/freetvc.ini','emulatorok/freetvc/layout.ini','emulatorok/ep128web']);
 masol(ep,path.join(S,'program','emulatorok','ep128web'),['.git','.nojekyll','pr-preview']);
 if(!fs.existsSync(path.join(be,GEPROM)))throw Error('Hiányzik: '+path.join(be,GEPROM));
 fs.mkdirSync(path.dirname(path.join(S,'program',GEPROM)),{recursive:true});fs.copyFileSync(path.join(be,GEPROM),path.join(S,'program',GEPROM));

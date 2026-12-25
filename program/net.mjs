@@ -96,12 +96,18 @@ export async function atvesz(){
   if(!rossz.length)D0=null;
   return {...osszegez({...O,tetel:jo}),kimaradt:nev(rossz.map(t=>t.s)),hibak:[...hiba].slice(0,20).map(([f,e])=>HELYE[f.split('/')[0]]+f.split('/')[1]+': '+e)};
 }
-// A feltöltendő katalogus.json elkészítése. Megmondja azt is, melyik zip és kép új a most kint lévő adatbázishoz képest.
-export async function kiad(fajl){
-  if(KAT.benne(fajl))throw Error('Ne a gyűjtemény mappájába mentsd, mert ott a program saját fájljai vannak. Válassz másik mappát, például az Asztalt.');
+// A feltöltendő fájlok az upload mappába, a kiszolgálóval azonos szerkezetben: az adatbázis, és azok a zipek meg képek,
+// amelyek a most kint lévő adatbázisban még nem szerepelnek.
+export async function kiad(mappa){
   let E=null;try{E=await adatbazis()}catch(e){if(!/nincs fent/.test(e.message))throw e}
   const programok=structuredClone(KAT.programok()).map(({helyi,x,...p})=>p).sort((a,b)=>a.id<b.id?-1:1),{programok:P,...tobbi}=ellenoriz({forma:FORMA,kelt:new Date().toISOString().slice(0,10),lemezek:KAT.lemezek(),programok});
+  const volt=E&&new Set(E.programok.flatMap(fajllista)),uj=E?[...new Set(P.flatMap(fajllista))].filter(f=>!volt.has(f)):[],kint=f=>HELYE[f.split('/')[0]]+f.split('/')[1];
+  for(const [fajta,hely] of Object.entries(HELYE)){   // az előző alkalommal ide másolt fájlok el; ami nem a gyűjteményből való, ahhoz nem nyúlunk
+    const m=path.join(mappa,hely),sajat=new Set(await KAT.nevek(fajta));
+    for(const n of await fs.readdir(m).catch(()=>[]))if(sajat.has(n)&&!uj.includes(fajta+'/'+n))await fs.rm(path.join(m,n));
+  }
+  for(const f of uj){const ki=path.join(mappa,kint(f));await fs.mkdir(path.dirname(ki),{recursive:true});await fs.writeFile(ki,await fs.readFile(KAT.hol(...f.split('/'))))}
+  const fajl=path.join(mappa,'tvctar','katalogus.json');await fs.mkdir(path.dirname(fajl),{recursive:true});
   await fs.writeFile(fajl+'.uj',JSON.stringify(tobbi).slice(0,-1)+',"programok":[\n'+P.map(p=>JSON.stringify(p)).join(',\n')+'\n]}\n');await fs.rename(fajl+'.uj',fajl);
-  const volt=E&&new Set(E.programok.flatMap(fajllista));
-  return {fajl:path.resolve(fajl),program:P.length,elso:!E,uj:E?P.flatMap(fajllista).filter((f,i,L)=>!volt.has(f)&&L.indexOf(f)===i).map(f=>HELYE[f.split('/')[0]]+f.split('/')[1]):[]};
+  return {mappa,program:P.length,uj:uj.map(kint)};
 }

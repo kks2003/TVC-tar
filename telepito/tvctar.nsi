@@ -164,6 +164,7 @@ Section "Uninstall"
   MessageBox MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION "Törlöd a gyűjteményedet és a játékokban lemezre mentett állásokat is?$\r$\n$\r$\nNem esetén itt maradnak: $INSTDIR" /SD IDNO IDNO vege
     RMDir /r "$INSTDIR\gyujtemeny"
     RMDir /r "$INSTDIR\programok"
+    RMDir /r "$INSTDIR\upload"
     RMDir /r "$APPDATA\TVC-tár"
   vege:
   RMDir "$INSTDIR"

@@ -23,7 +23,6 @@ export const hely=(fajta,nev='')=>path.join(HELY,fajta,nev&&path.basename(nev));
 export const hol=(fajta,nev)=>{const f=hely(fajta,nev),g=GYARI&&path.join(GYARI,fajta,path.basename(nev));return g&&!existsSync(f)&&existsSync(g)?g:f};   // olvasáshoz
 export const lemezek=()=>K?K.lemezek:MINTALEMEZ;
 // minden megvan fájl neve, a programmal települtekkel együtt
-export const benne=f=>[HELY,GYARI].some(m=>m&&!/^\.\.([\\/]|$)/.test(path.relative(m,path.resolve(f)))&&!path.isAbsolute(path.relative(m,path.resolve(f))));   // a gyűjtemény mappájában van-e
 export const nevek=async fajta=>[...new Set((await Promise.all([hely(fajta),GYARI&&path.join(GYARI,fajta)].filter(Boolean).map(m=>fs.readdir(m).catch(()=>[])))).flat())].filter(n=>TIPUSOK[fajta].test(n));
 export const gbHely=()=>K?.gb||'';
 export const adatokJs=()=>K&&'const GYUJTEMENY=true;\nconst PROGRAMOK='+JSON.stringify(K.programok)+';';

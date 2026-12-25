@@ -16,6 +16,7 @@ const ITT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // mert a telepített program ott írásvédett.
 export const CSOMAG=!app.isPackaged?ITT:process.platform==='darwin'?process.resourcesPath:path.dirname(process.execPath);
 const ADAT=app.isPackaged&&process.platform!=='win32'?app.getPath('userData'):CSOMAG;
+export const UPLOAD=path.join(ADAT,'upload');
 // a saját gyűjtemény (program/katalogus.mjs); amíg nincs, a csomagolt, annak híján a terv/ mintái látszanak
 nyit(path.join(ADAT,'gyujtemeny'),ADAT===CSOMAG?'':path.join(CSOMAG,'gyujtemeny'));
 const {emuParancs,lemezFajlok,NEMNYIT}=vm.runInNewContext(['lemez','parancs'].map(n=>readFileSync(path.join(ITT,'terv',n+'.js'),'utf8')).join('\n')+';({emuParancs,lemezFajlok,NEMNYIT})');

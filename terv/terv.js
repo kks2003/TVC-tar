@@ -356,7 +356,7 @@ $('#fmehet').addEventListener('click',async()=>{folyik=true;$('#fmehet').hidden=
   $('#ftart').innerHTML=`<p>${v(vege)}</p>${nevsor('Kimaradt, mert nem jött le minden fájlja',r.kimaradt)}<p>${r.hibak.map(v).join('<br>')}</p><p>A következő frissítés újra megpróbálja.</p>`;
   $('#fmegse').hidden=false;$('#fmegse').textContent='Rendben';$('#fmegse').onclick=()=>ujratolt(vege)});
 $('#kiadgomb').addEventListener('click',async()=>{if(!elhagy())return;const b=$('#kiadgomb');b.disabled=true;$('#kiaderedmeny').textContent='Készül…';const r=await kuld('net/kiad',{});b.disabled=false;
-  $('#kiaderedmeny').innerHTML=r.megse?'':r.hiba?v(r.hiba):`Kész: ${v(r.fajl)} (${r.program} program).${r.uj.length?` Ezek a fájlok a most kint lévő adatbázisban még nem szerepelnek, nézd meg, hogy fent vannak-e:<br>${r.uj.map(v).join('<br>')}`:''}`});
+  $('#kiaderedmeny').innerHTML=r.hiba?v(r.hiba):`Kész: ${v(r.mappa)} (${r.program} program).<br>Feltöltendő: ${[...r.uj,'tvctar/katalogus.json'].map(v).join('<br>')}`});
 $('#frissites').hidden=!HELYBEN||CSAKWIN;$$('[data-proba]').forEach(b=>b.hidden=HELYBEN);
 $('#frissites').addEventListener('click',async()=>{if(!elhagy())return;const b=$('#frissites'),s=b.textContent;b.disabled=true;b.textContent='Beolvasás…';
   const r=await kuld('frissites',{});b.disabled=false;b.textContent=s;if(r.hiba)uzen(r.hiba);else if(!r.megse)r.valtozat?ujratolt(`Átvéve a GameBase-ből: ${r.program} új program, ${r.valtozat} változat.`):uzen('A GameBase-ben nincs új program.')});
