@@ -1,0 +1,18 @@
+TVC-tár
+=======
+
+Videoton TV-Computer programok katalógusa, emulátorokkal és a programokkal együtt.
+
+A saját gyűjteményed a gyujtemeny mappában van. Biztonsági mentéshez elég ezt elmenteni.
+Az új változat telepítése nem nyúl hozzá, az eltávolító pedig megkérdezi, törölje-e.
+
+Mi van benne, és kié?
+
+- WinTVC: a leírása emulatorok\wintvc\Olvassel.txt
+- freeTVC: LaM3rz, GNU GPL 3 vagy újabb, a licenc: emulatorok\freetvc\LICENSE
+  A forráskódja: https://github.com/LaM3rzLG/FreeTVC
+- Ep128web: https://github.com/kks2003/Ep128web
+- Electron: a licencei a LICENSE és a LICENSES.chromium.html fájlban
+- A ROM-ok, a programok, a képek és a leírások a készítőiké.
+
+A program nincs digitálisan aláírva, ezért a Windows az első indításkor figyelmeztethet.

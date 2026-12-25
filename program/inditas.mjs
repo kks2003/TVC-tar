@@ -1,0 +1,168 @@
+// WinTVC és freeTVC indítása. A felület csak azt mondja meg, melyik program melyik változata induljon;
+// a parancsot itt rakjuk össze a katalógusból, így a lapról tetszőleges parancsot nem lehet futtatni.
+import {app,net} from 'electron';
+import {spawn} from 'node:child_process';
+import fs from 'node:fs/promises';
+import {closeSync,existsSync,openSync,readFileSync} from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
+import {TIPUSOK,hol,nyit,programok as katalogus,van} from './katalogus.mjs';
+import {kicsomagol} from './zip.mjs';
+
+const ITT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+// CSOMAG: amit a program magával hoz (emulatorok, gyujtemeny). A kész programnál az exe mellett van, macOS-en a TVC-tar.app-on belül,
+// fejlesztéskor a forrás mellett. ADAT: ahová írunk. Windowson ugyanaz a mappa, Linuxon és macOS-en a felhasználó saját mappája,
+// mert a telepített program ott írásvédett.
+export const CSOMAG=!app.isPackaged?ITT:process.platform==='darwin'?process.resourcesPath:path.dirname(process.execPath);
+const ADAT=app.isPackaged&&process.platform!=='win32'?app.getPath('userData'):CSOMAG;
+// a saját gyűjtemény (program/katalogus.mjs); amíg nincs, a csomagolt, annak híján a terv/ mintái látszanak
+nyit(path.join(ADAT,'gyujtemeny'),ADAT===CSOMAG?'':path.join(CSOMAG,'gyujtemeny'));
+const {emuParancs,lemezFajlok,NEMNYIT}=vm.runInNewContext(['lemez','parancs'].map(n=>readFileSync(path.join(ITT,'terv',n+'.js'),'utf8')).join('\n')+';({emuParancs,lemezFajlok,NEMNYIT})');
+const EXE={win:path.join(CSOMAG,'emulatorok','wintvc','WinTVCx64.exe'),free:path.join(ADAT,'emulatorok','freetvc',process.platform==='win32'?'freetvc.exe':'freetvc')};
+// A freeTVC a saját mappájába menti a beállításait, ezért írásvédett csomagból az első indításkor (és új változat után) kimásoljuk.
+const FREECSOMAG=path.join(CSOMAG,'emulatorok','freetvc');
+async function freeKesz(){
+  if(ADAT===CSOMAG)return;
+  const ide=path.dirname(EXE.free),jel=path.join(ide,'.valtozat'),s=await fs.stat(path.join(FREECSOMAG,'freetvc')),most=app.getVersion()+' '+s.size;
+  if(await fs.readFile(jel,'utf8').catch(()=>'')===most)return;
+  for(const d of await fs.readdir(FREECSOMAG,{recursive:true,withFileTypes:true})){
+    if(!d.isFile())continue;
+    const be=path.join(d.parentPath,d.name),ki=path.join(ide,path.relative(FREECSOMAG,be));
+    await fs.mkdir(path.dirname(ki),{recursive:true});await fs.rm(ki,{force:true});
+    await fs.writeFile(ki,await fs.readFile(be),{mode:(await fs.stat(be)).mode&0o111?0o755:0o644});
+  }
+  if(!existsSync(path.join(ide,'freetvc.ini')))await fs.writeFile(path.join(ide,'freetvc.ini'),'language = hu\n');
+  await fs.writeFile(jel,most);
+}
+// A letöltött programok helye. Windowson a freeTVC nem nyit meg ékezetes útvonalat, a felhasználói mappa pedig ékezetes
+// (TVC-tár, és a felhasználónév is lehet az), ezért ott a program mellé kerülnek, vagy ha oda nem lehet, a ProgramData alá.
+async function programok(){
+  if(process.platform!=='win32')return path.join(app.getPath('userData'),'programok');
+  for(const m of [ADAT,path.join(process.env.ProgramData||'C:\\ProgramData','TVC-tar')].map(m=>path.join(m,'programok'))){
+    if(/[^ -~]/.test(m))continue;
+    try{await fs.mkdir(m,{recursive:true});await fs.writeFile(path.join(m,'.iras'),'');await fs.rm(path.join(m,'.iras'));return m}catch{}
+  }
+  throw Error('Nem találok írható mappát a letöltött programoknak.');
+}
+const HIBAS={win:['256k++','2dfx'],free:[]};
+
+export const allapot=()=>({win:process.platform==='win32'&&existsSync(EXE.win),free:existsSync(path.join(FREECSOMAG,path.basename(EXE.free))),utak:EXE,rendszer:process.platform});
+
+// Egy zip: a saját gyűjteményből, ha ott nincs meg, a tvc.homeserver.hu-ról
+export async function zipje(zip,helyi){
+  if(helyi&&!van())return fs.readFile(path.join(ITT,'fajlok',path.basename(zip)));
+  try{return await fs.readFile(hol('jatekok',zip))}catch{}
+  const r=await net.fetch('https://tvc.homeserver.hu/dl.php?file='+encodeURIComponent(zip),{signal:AbortSignal.timeout(30000)}).catch(()=>{throw Error('A programot nem sikerült letölteni. Van internetkapcsolat?')});
+  if(!r.ok)throw Error(`A programot nem sikerült letölteni (${r.status}).`);
+  return Buffer.from(await r.arrayBuffer());
+}
+export function melleklet(id,i){
+  const m=katalogus().find(p=>p.id===id)?.x?.[i]?.[1];if(!m||!van())throw Error('Nincs ilyen melléklet.');
+  const f=hol('mellekletek',m);
+  if(!TIPUSOK.mellekletek.test(f))throw Error('Ezt a mellékletet nem tudom megnyitni.');
+  if(!existsSync(f))throw Error('Nincs meg a fájl: '+f);
+  return f;
+}
+// A program fájljai saját mappába kerülnek, mert a többrészesek innen töltik a folytatást. A lemezre mentett állás megmarad,
+// amíg a gyűjteményben ki nem cserélik a zipet (.forras: a kibontott zip mérete és ideje).
+async function fajl(p,x){
+  if(!x.zip)throw Error('Ehhez a programhoz nincs fájl a gyűjteményben.');
+  const mappa=path.join(await programok(),(p.helyi?'helyi-':'')+x.zip.normalize('NFD').replace(/[^\w.+-]/g,'_')),nev=path.join(mappa,...biztos(x.f).split('/'));
+  const s=!p.helyi&&await fs.stat(hol('jatekok',x.zip)).catch(()=>null),forras=s?s.size+' '+Math.round(s.mtimeMs):'';
+  if(existsSync(nev)&&(!forras||forras===await fs.readFile(path.join(mappa,'.forras'),'utf8').catch(()=>'')))return nev;
+  const b=await zipje(x.zip,p.helyi);
+  const L=/\.zip$/i.test(x.zip)?kicsomagol(b):[{nev:x.f,adat:b}],fo=L.find(f=>f.nev===x.f)||L.find(f=>f.nev.toLowerCase()===x.f.toLowerCase());
+  if(!fo)throw Error(`A ${x.zip} fájlban nincs ${x.f}.`);
+  for(const f of L){
+    const c=path.resolve(mappa,biztos(f.nev));if(!c.startsWith(mappa+path.sep)||f===fo)continue;
+    await fs.mkdir(path.dirname(c),{recursive:true});await fs.writeFile(c,f.adat);
+  }
+  await fs.mkdir(path.dirname(nev),{recursive:true});await fs.writeFile(nev,fo.adat);   // utoljára: ha ez megvan, a többi is
+  if(forras)await fs.writeFile(path.join(mappa,'.forras'),forras);
+  return nev;
+}
+// a freeTVC ékezetes fájlnevet sem nyit meg
+const biztos=n=>process.platform==='win32'?n.replaceAll('\\','/').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^ -~]/g,'_'):n;
+// Amit a lemezes és a 256k++ programokhoz elő kell készíteni (az okok: terv/parancs.js)
+async function elokeszit(x,K,f){
+  const o={},mappa=path.dirname(f),lemez=/\.(dsk|img)$/i.test(f);
+  if(K.includes('256k++')){
+    o.mappa=mappa;
+    if(lemez){
+      o.mappa=path.join(mappa,'lemezrol');const L=lemezFajlok(await fs.readFile(f))||[],elso=L.find(l=>/\.cas$/i.test(l.nev));
+      if(!elso)throw Error('A lemezen nincs indítható program.');
+      for(const l of L){const c=path.resolve(o.mappa,l.nev.replaceAll('\\','/'));if(!c.startsWith(o.mappa+path.sep)||existsSync(c))continue;await fs.mkdir(path.dirname(c),{recursive:true});await fs.writeFile(c,l.adat)}
+      o.cas=path.join(o.mappa,elso.nev.replaceAll('\\','/'));
+    }else if((await fs.readdir(mappa)).filter(n=>n!=='.forras').length===1)o.mappa='mouse';   // egyfájlos program: a kártya USB-je az egéré
+  }
+  if(x.nev&&lemez){   // a lemez nem első programja
+    o.nev=x.nev;o.szkript=path.join(mappa,'inditas-'+x.nev.replace(/\W/g,'_')+'.txt');
+    await fs.writeFile(o.szkript,`keybuf "${'\\n'.repeat(20)}LOAD \\"${x.nev}\\"${'\\n'.repeat(16)}RUN\\n"\n`);
+  }
+  if(K.includes('UPM')){
+    const elso=(lemezFajlok(await fs.readFile(f))||[]).find(l=>/\.cas$/i.test(l.nev)),n=k=>'\\n'.repeat(k);
+    if(!elso)throw Error('A lemezen nincs indítható program.');
+    o.szkript=path.join(mappa,'upm-inditas.txt');
+    o.nev=elso.nev.replace(/\.cas$/i,'');
+    await fs.writeFile(o.szkript,`keybuf "${n(20)}LOAD \\"${o.nev}\\"${n(16)}RUN\\n"\n`);
+  }
+  return o;
+}
+// a freeTVC csak 8 és 16 bites WAV-ot olvas, az 1 bites felvételekből 8 bites másolat készül
+async function egybites(f){
+  const b=await fs.readFile(f);let o=12,fmt=0;
+  for(;o+8<=b.length&&b.toString('latin1',o,o+4)!=='data';o+=8+b.readUInt32LE(o+4)+(b.readUInt32LE(o+4)&1))if(b.toString('latin1',o,o+4)==='fmt ')fmt=o+8;
+  if(!fmt||b.readUInt16LE(fmt+14)!==1)return f;
+  const uj=f.replace(/\.wav$/i,'-8bit.wav');if(existsSync(uj))return uj;
+  const be=b.subarray(o+8,Math.min(b.length,o+8+b.readUInt32LE(o+4))),ki=Buffer.alloc(44+be.length*8),hz=b.readUInt32LE(fmt+4);
+  ki.write('RIFF');ki.writeUInt32LE(ki.length-8,4);ki.write('WAVEfmt ',8);ki.writeUInt32LE(16,16);ki.writeUInt16LE(1,20);ki.writeUInt16LE(1,22);
+  ki.writeUInt32LE(hz,24);ki.writeUInt32LE(hz,28);ki.writeUInt16LE(1,32);ki.writeUInt16LE(8,34);ki.write('data',36);ki.writeUInt32LE(be.length*8,40);
+  for(let i=0;i<be.length*8;i++)ki[44+i]=be[i>>3]&128>>(i&7)?224:32;
+  await fs.writeFile(uj,ki);return uj;
+}
+export async function parancs({emu,id,val,ki=[]}){
+  const p=katalogus().find(p=>p.id===id),v=p&&p.v[val];if(!v||!Object.hasOwn(EXE,emu))throw Error('Ismeretlen program.');
+  if(!allapot()[emu])throw Error(emu==='win'&&process.platform!=='win32'?'A WinTVC csak Windowson fut.':`Nem találom az emulátort: ${EXE[emu]}`);
+  const [,zip,f,,,gep,kell=[],jobb=[],m={}]=v,x={zip,f,gep,...m};
+  if(kell.some(k=>HIBAS[emu].includes(k))||NEMNYIT[emu](x))throw Error('Ez az emulátor nem futtatja ezt a változatot.');
+  const K=[...kell,...jobb.filter(j=>!HIBAS[emu].includes(j)&&!ki.includes(j))];
+  if(emu==='free')await freeKesz();
+  let f1=await fajl(p,x);
+  if(emu==='free'&&/\.wav$/i.test(f1))f1=await egybites(f1);
+  return {exe:EXE[emu],args:[...emuParancs(emu,x,K,f1,await elokeszit(x,K,f1))]};
+}
+// Teljes képernyő. A freeTVC-nek csak beállítása van rá, a freetvc.ini-ben.
+async function freeTeljes(be){
+  const f=path.join(path.dirname(EXE.free),'freetvc.ini'),s=await fs.readFile(f,'utf8').catch(()=>''),sor=/^[ \t]*fullscreen[ \t]*=.*$/m;
+  const uj=sor.test(s)?s.replace(sor,'fullscreen = '+(be?'yes':'no')):be?s.replace(/([^\n])$/,'$1\n')+'fullscreen = yes\n':s;
+  if(uj!==s)await fs.writeFile(f,uj);
+}
+// A WinTVC-nek kapcsolója sincs, ezért az ablaka megjelenése után megkapja az Alt+Entert.
+function winTeljes(pid){
+  const ps=`$ErrorActionPreference='Stop';$w=New-Object -ComObject WScript.Shell
+for($i=0;$i -lt 50 -and (Get-Process -Id ${pid}).MainWindowHandle -eq 0;$i++){Start-Sleep -Milliseconds 100}
+Start-Sleep -Milliseconds 300
+if($w.AppActivate(${pid})){$w.SendKeys('%{ENTER}')}`;
+  spawn('powershell.exe',['-NoProfile','-NonInteractive','-Command',ps],{windowsHide:true,stdio:'ignore'}).on('error',()=>{});
+}
+export async function indit(k){
+  const {exe,args}=await parancs(k);
+  if(k.emu==='free')await freeTeljes(!!k.teljes).catch(()=>{});   // írásvédett mappában ablakban indul
+  // a kimenete fájlba megy, hogy hiba esetén az emulátor saját üzenete is látszódjon
+  const naplo=path.join(app.getPath('userData'),'emulator.log'),ki=openSync(naplo,'w');
+  await new Promise((jo,rossz)=>{
+    const g=spawn(exe,args,{cwd:path.dirname(exe),detached:true,stdio:['ignore',ki,ki]});closeSync(ki);
+    if(k.emu==='win'&&k.teljes&&g.pid)winTeljes(g.pid);
+    g.once('error',e=>rossz(Error('Az emulátor nem indult el: '+e.message)));
+    g.once('exit',kod=>kod?rossz(Error(`Az emulátor hibával kilépett (${kod}). `+readFileSync(naplo,'utf8').trim().split(/\r?\n/).pop())):jo());
+    setTimeout(jo,2500);g.unref();
+  });
+}
+// --parancsok <fájl>: minden változat fájljait előkészíti, és kiírja az indítóparancsokat; ellenőrzéshez, indítás nélkül
+export async function osszes(){
+  const L=[];
+  for(const p of katalogus())for(const val of p.v.keys())for(const emu of Object.keys(EXE))
+    L.push({id:p.id,val,emu,...await parancs({emu,id:p.id,val}).catch(e=>({hiba:e.message}))});
+  return L;
+}

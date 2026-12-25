@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TVC-tár
+Comment=Videoton TV-Computer programok katalógusa, emulátorokkal
+Exec="@HELY@/TVC-tar" %U
+Icon=tvc-tar
+Terminal=false
+Categories=Game;Emulator;
+StartupWMClass=tvc-tar

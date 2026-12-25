@@ -1,0 +1,19 @@
+{
+  "name": "tvc-tar",
+  "productName": "TVC-tár",
+  "version": "1.0.0",
+  "description": "Videoton TV-Computer programok katalógusa",
+  "private": true,
+  "type": "module",
+  "main": "program/fo.mjs",
+  "scripts": {
+    "start": "electron .",
+    "proba": "electron . --proba",
+    "csomag": "node program/csomag.mjs",
+    "telepito": "node program/telepito.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}

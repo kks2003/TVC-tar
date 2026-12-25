@@ -1,0 +1,23 @@
+TVC-tár macOS-re
+================
+
+Videoton TV-Computer programok katalógusa, a freeTVC és az Ep128web emulátorral és a programokkal együtt.
+
+Telepítés
+1. Húzd a TVC-tar programot az Alkalmazások (Applications) mappába.
+2. Indítsd el. A program nincs az Apple-nél bejegyezve, ezért a macOS elsőre nem engedi.
+3. Rendszerbeállítások > Adatvédelem és biztonság: lent a TVC-tar mellett „Megnyitás mindenképp”.
+Ezt csak egyszer kell megtenni.
+
+Az apple-silicon csomag az M1 és újabb, az intel a régebbi gépekre való. macOS 13 vagy újabb ajánlott.
+A WinTVC csak Windowson fut.
+
+A saját módosításaid itt vannak: ~/Library/Application Support/TVC-tár
+Biztonsági mentéshez ezt elég elmenteni. Az új változat nem nyúl hozzá.
+
+Mi van benne, és kié?
+
+- freeTVC: LaM3rz, GNU GPL 3 vagy újabb. A forráskódja: https://github.com/LaM3rzLG/FreeTVC
+- Ep128web: https://github.com/kks2003/Ep128web
+- Electron: https://www.electronjs.org, MIT licenc
+- A ROM-ok, a programok, a képek és a leírások a készítőiké.
