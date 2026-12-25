@@ -37,12 +37,13 @@ const MENT={mentes:KAT.ment,torles:KAT.torol,atnevezes:KAT.atnevez};
 let sor=Promise.resolve();   // a katalógus írásai egymás után
 const sorban=f=>k=>sor=sor.then(()=>f(k));
 const IRO=Object.fromEntries(Object.entries(MENT).map(([n,f])=>[n,sorban(muvelet(async k=>f(await k.json())))]));
-IRO.feltoltes=muvelet(async k=>{const q=new URL(k.url).searchParams,b=Buffer.from(await k.arrayBuffer());if(!b.length||b.length>2**27)throw Error('A fájl üres vagy túl nagy.');return {nev:await KAT.tarol(q.get('fajta'),q.get('nev')||'',b)}});
+IRO.feltoltes=muvelet(async k=>{const q=new URL(k.url).searchParams,b=Buffer.from(await k.arrayBuffer());if(!b.length||b.length>2**27)throw Error('A fájl üres vagy túl nagy.');return {nev:await KAT.felvesz(q.get('fajta'),q.get('nev')||'',b)}});
 IRO.frissites=sorban(muvelet(frissit));
 IRO['net/megnez']=sorban(muvelet(NET.megnez));IRO['net/atvesz']=sorban(muvelet(NET.atvesz));
+let kiadHely='';   // enélkül a Windows a legutóbb használt mappát, akár a gyűjteményt kínálná fel
 IRO['net/kiad']=sorban(muvelet(async()=>{
-  const v=await dialog.showSaveDialog({title:'Hova készüljön az adatbázis?',defaultPath:'katalogus.json',filters:[{name:'Adatbázis',extensions:['json']}]});if(v.canceled)return {megse:true};
-  const o=await NET.kiad(v.filePath);shell.showItemInFolder(o.fajl);return o}));
+  const v=await dialog.showSaveDialog({title:'Hova készüljön az adatbázis?',defaultPath:path.join(kiadHely||app.getPath('desktop'),'katalogus.json'),filters:[{name:'Adatbázis',extensions:['json']}]});if(v.canceled)return {megse:true};
+  const o=await NET.kiad(v.filePath);kiadHely=path.dirname(o.fajl);shell.showItemInFolder(o.fajl);return o}));
 const MELLEKLET=muvelet(async k=>{const {id,i}=await k.json(),h=await shell.openPath(melleklet(id,i));if(h)throw Error(h)});
 async function helyi(ut){
   const js=ut==='adatok.js'?KAT.adatokJs():ut==='lemezek.js'?KAT.lemezekJs():null;if(js)return new Response(js,{headers:{'content-type':TIPUS['.js'],'cache-control':'no-store'}});

@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import {existsSync,readFileSync} from 'node:fs';
 import path from 'node:path';
 import {MINTA,MINTALEMEZ,gyujt,jellemzok} from './gyujtemeny.mjs';
+import {becsomagol} from './zip.mjs';
 
 const ITT=path.dirname(import.meta.dirname);
 export const TIPUSOK={jatekok:/\.(zip|cas|dsk|img|crt|bin|wav|ttp)$/i,kepek:/\.(gif|png|jpe?g|webp)$/i,mellekletek:/\.(jpe?g|png|gif|bmp|pdf|txt|zip)$/i};
@@ -22,6 +23,7 @@ export const hely=(fajta,nev='')=>path.join(HELY,fajta,nev&&path.basename(nev));
 export const hol=(fajta,nev)=>{const f=hely(fajta,nev),g=GYARI&&path.join(GYARI,fajta,path.basename(nev));return g&&!existsSync(f)&&existsSync(g)?g:f};   // olvasáshoz
 export const lemezek=()=>K?K.lemezek:MINTALEMEZ;
 // minden megvan fájl neve, a programmal települtekkel együtt
+export const benne=f=>[HELY,GYARI].some(m=>m&&!/^\.\.([\\/]|$)/.test(path.relative(m,path.resolve(f)))&&!path.isAbsolute(path.relative(m,path.resolve(f))));   // a gyűjtemény mappájában van-e
 export const nevek=async fajta=>[...new Set((await Promise.all([hely(fajta),GYARI&&path.join(GYARI,fajta)].filter(Boolean).map(m=>fs.readdir(m).catch(()=>[])))).flat())].filter(n=>TIPUSOK[fajta].test(n));
 export const gbHely=()=>K?.gb||'';
 export const adatokJs=()=>K&&'const GYUJTEMENY=true;\nconst PROGRAMOK='+JSON.stringify(K.programok)+';';
@@ -46,6 +48,11 @@ export async function tarol(fajta,nev,b){
     if(!existsSync(van)){await fs.writeFile(f+'.uj',b);await fs.rename(f+'.uj',f);return jelolt}
     if(b.equals(await fs.readFile(van)))return jelolt;
   }
+}
+// a szerkesztőben felvett fájl; a gyűjteményben minden program zipben van, ezért amelyik nem az, azt becsomagoljuk
+export async function felvesz(fajta,nev,b){
+  const n=nev.split(/[\\/]/).pop();
+  return fajta==='jatekok'&&TIPUSOK.jatekok.test(n)&&!/\.zip$/i.test(n)?tarol(fajta,n.replace(/\.\w+$/,'.zip'),becsomagol(n,b)):tarol(fajta,nev,b);
 }
 const kepfajl=n=>TIPUSOK.kepek.test(n)?n:n+'.gif';
 export const szabadId=(a,foglalt)=>{let id=a;for(let n=2;foglalt.includes(id);n++)id=a+'-'+n;return id};

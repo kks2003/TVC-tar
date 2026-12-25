@@ -12,3 +12,12 @@ export function kicsomagol(b){   // zip -> [{nev, adat}]
   }
   return L;
 }
+// egyetlen fájl -> zip; a dátuma mindig ugyanaz, így azonos fájlból azonos zip lesz
+export function becsomagol(nev,b){
+  const n=Buffer.from(nev,'utf8'),t=zlib.deflateRawSync(b,{level:9}),kicsi=t.length<b.length,adat=kicsi?t:b,f=Buffer.alloc(26);
+  f.writeUInt16LE(20,0);f.writeUInt16LE(/[^ -~]/.test(nev)?0x800:0,2);f.writeUInt16LE(kicsi?8:0,4);f.writeUInt16LE(0x21,8);
+  f.writeUInt32LE(crc32(b),10);f.writeUInt32LE(adat.length,14);f.writeUInt32LE(b.length,18);f.writeUInt16LE(n.length,22);
+  const helyi=Buffer.concat([Buffer.from('PK\x03\x04'),f,n,adat]),kozep=Buffer.concat([Buffer.from('PK\x01\x02\x14\x00','latin1'),f,Buffer.alloc(14),n]),veg=Buffer.alloc(22);
+  veg.write('PK\x05\x06');veg.writeUInt16LE(1,8);veg.writeUInt16LE(1,10);veg.writeUInt32LE(kozep.length,12);veg.writeUInt32LE(helyi.length,16);
+  return Buffer.concat([helyi,kozep,veg]);
+}

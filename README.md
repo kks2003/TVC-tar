@@ -49,6 +49,8 @@ A Szerkesztés lap „Frissítés az internetről” gombja letölti a `https://
 - Ha egy program valamelyik fájlja nincs fent, a program kimarad, és a következő frissítéskor újra sorra kerül.
 - Az adatbázisból törölt program a már meglévő gyűjteményekben megmarad.
 
+A szerkesztőben felvett fájlt a program zipbe csomagolja, ha nem az, így a `html/gamezip/` mappába mindig zip kerül.
+
 A feltöltendő `katalogus.json` az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt készül, vagy ablak nélkül: `TVC-tar --kiadas <fájl>`.
 
 ## A gyűjtemény

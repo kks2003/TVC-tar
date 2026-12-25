@@ -98,6 +98,7 @@ export async function atvesz(){
 }
 // A feltöltendő katalogus.json elkészítése. Megmondja azt is, melyik zip és kép új a most kint lévő adatbázishoz képest.
 export async function kiad(fajl){
+  if(KAT.benne(fajl))throw Error('Ne a gyűjtemény mappájába mentsd, mert ott a program saját fájljai vannak. Válassz másik mappát, például az Asztalt.');
   let E=null;try{E=await adatbazis()}catch(e){if(!/nincs fent/.test(e.message))throw e}
   const programok=structuredClone(KAT.programok()).map(({helyi,x,...p})=>p).sort((a,b)=>a.id<b.id?-1:1),{programok:P,...tobbi}=ellenoriz({forma:FORMA,kelt:new Date().toISOString().slice(0,10),lemezek:KAT.lemezek(),programok});
   await fs.writeFile(fajl+'.uj',JSON.stringify(tobbi).slice(0,-1)+',"programok":[\n'+P.map(p=>JSON.stringify(p)).join(',\n')+'\n]}\n');await fs.rename(fajl+'.uj',fajl);
