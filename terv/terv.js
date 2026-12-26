@@ -345,7 +345,7 @@ $('#tudas').innerHTML='<thead><tr><td></td>'+Object.values(EMU).map(e=>`<th>${e.
 function utak(){$('#utak').innerHTML=[['WinTVC','win'],['freeTVC','free'],['Ep128web','']].map(([n,e])=>{
   const jo=!e||VAN[e],hol=!e?'A program része, a legfrissebb változat az internetről töltődik.':VAN.utak?(VAN[e]?VAN.utak[e]:e==='win'&&VAN.rendszer!=='win32'?'Csak Windowson fut.':'Nincs meg. Ide kell tenni: '+VAN.utak[e]):'Az asztali program mellett, az emulatorok mappában.';
   return `<div class="ut"><strong>${n}</strong><span>${v(hol)}</span><b class="${jo?'igen':'nem'}">${VAN.utak?(jo?'megvan':'nincs'):''}</b></div>`}).join('')}
-utak();if(HELYBEN)fetch('emulatorok').then(r=>r.json()).then(x=>{VAN=x;utak();
+utak();if(HELYBEN)fetch('emulatorok').then(r=>r.json()).then(x=>{VAN=x;utak();$('#verzio').textContent='TVC-tár '+x.verzio;
   $('#kpemu').innerHTML=['web','free','win'].filter(e=>e==='web'||VAN[e]).map(e=>`<option value="${e}">${EMU[e].n}</option>`).join('');const k=localStorage.getItem('tvctar.kpemu');if(k==='web'||VAN[k])$('#kpemu').value=k;
   $('#kpkart').onchange=e=>{if(e.target.value==='VT-DOS')$('#kpgep').value='64k+'};
   $('#kpemu').onchange=e=>localStorage.setItem('tvctar.kpemu',e.target.value)});

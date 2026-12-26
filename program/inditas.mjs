@@ -48,7 +48,7 @@ async function programok(){
 }
 const HIBAS={win:['256k++','2dfx'],free:[]};
 
-export const allapot=()=>({win:process.platform==='win32'&&existsSync(EXE.win),free:existsSync(path.join(FREECSOMAG,path.basename(EXE.free))),utak:EXE,rendszer:process.platform});
+export const allapot=()=>({win:process.platform==='win32'&&existsSync(EXE.win),free:existsSync(path.join(FREECSOMAG,path.basename(EXE.free))),utak:EXE,rendszer:process.platform,verzio:app.getVersion()});
 
 // Egy zip: a saját gyűjteményből, ha ott nincs meg, a tvc.homeserver.hu-ról
 export async function zipje(zip,helyi){
