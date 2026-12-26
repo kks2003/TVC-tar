@@ -34,7 +34,7 @@ const osszes=p=>{const kell=new Set,jobb=new Set;p.v.forEach(x=>{if(x.gep==='64k
 // --- szűrés
 const illik=(p,ki)=>(ki==='gep'||!A.gep||van(p,A.gep))&&(ki==='mufaj'||!A.mufaj||p.m===A.mufaj||p.m.startsWith(A.mufaj+'/'))
   &&(ki==='kesz'||!A.kesz||keszitok(p).includes(A.kesz))&&(ki==='ev'||A.ev<0||p.e>=EVEK[A.ev][1]&&p.e<=EVEK[A.ev][2])
-  &&(!A.q||(p.szoveg??=[p.c,p.k,p.l,...p.x?['melléklet',...p.x.flat()]:[],...p.v.flatMap(x=>[x.n,x.zip,x.f||'nincs fájl',...x.t.length?x.t.flatMap(y=>[y.nev,y.crc]):[x.crc]])].join(' ').toLocaleLowerCase('hu')).includes(A.q));
+  &&(!A.q||(p.szoveg??=[p.c,p.k,p.e||'',p.l,...p.x?['melléklet',...p.x.flat()]:[],...p.v.flatMap(x=>[x.n,x.zip,x.f||'nincs fájl',...x.t.length?x.t.flatMap(y=>[y.nev,y.crc]):[x.crc]])].join(' ').toLocaleLowerCase('hu')).includes(A.q));
 const gomb=(mit,ert,nev,db,o='')=>`<button data-${mit}="${v(ert)}" class="${o}" aria-pressed="${A[mit]===ert}"><span>${v(nev)}</span><b>${db}</b></button>`;
 function szurok(){
   const db=(ki,f)=>P.filter(p=>illik(p,ki)&&f(p)).length;

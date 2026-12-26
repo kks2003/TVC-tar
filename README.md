@@ -67,7 +67,7 @@ Egy meglévő GameBase-ből a Szerkesztés lap „Újak átvétele a GameBase-b�
 
 ## Mit mutat a terv?
 
-- **Böngészés:** szűrés gépre és bővítőre (64k, 64k+, 256k++, VT-DOS, UPM, GameCard, Multichip hangkártya, 2dfx), műfajra és évtizedre; keresés címre, készítőre, fájlnévre és CRC-re; képes és listás nézet.
+- **Böngészés:** szűrés gépre és bővítőre (64k, 64k+, 256k++, VT-DOS, UPM, GameCard, Multichip hangkártya, 2dfx), műfajra és évtizedre; keresés címre, készítőre, évre, fájlnévre és CRC-re; képes és listás nézet.
 - **Egy program, több változat:** a GameBase-ben külön sorban álló kiadások (pl. a Rohamm lemezes, UPM-es, traineres és kazettás változata) egy adatlapon vannak.
 - **Gépigény kétféle:** ami *kell* hozzá, és amit csak *kihasznál*, ha van.
 - **Indítás:** WinTVC, freeTVC vagy Ep128web, a gépigényből összerakott paranccsal. A nem kötelező bővítők (pl. melyik hangkártya) indításkor választhatók.
