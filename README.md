@@ -82,7 +82,7 @@ Egy meglévő GameBase-ből a Szerkesztés lap „Újak átvétele a GameBase-b�
 
 ## Emulátorok
 
-| | WinTVC 1.4.2 | freeTVC 1.3.3 | Ep128web |
+| | WinTVC 1.4.2 | freeTVC 1.3.4 | Ep128web |
 |---|---|---|---|
 | Hol fut | Windows | Windows, Linux, macOS 13+ | bármelyik, böngészőmotorral |
 | Nem futtatja | 256k++, 2dfx | – | – |
