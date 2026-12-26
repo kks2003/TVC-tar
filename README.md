@@ -53,6 +53,10 @@ A szerkesztőben felvett fájlt a program zipbe csomagolja, ha nem az, így a `h
 
 A feltöltendő `katalogus.json` az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt készül, a program melletti `upload/` mappába (Linuxon és macOS-en a felhasználói adatok közé). Ablak nélkül: `TVC-tar --kiadas`.
 
+## A weboldal programoldalai
+
+A `weboldal/TVC-weboldal.pyw` külön program (Python kell hozzá, más nem): a TVC-tár `gyujtemeny/katalogus.json` fájljából elkészíti a tvc.homeserver.hu `tvc_programok_*.html` oldalait magyarul és angolul, és átírja a darabszámot a főoldalukon. Az angol műfajok és leírások a weboldal `html/galeria/data/games_en.json` fájljából jönnek. Csak a megváltozott oldalakat írja ki, és felsorolja őket. Ablak nélkül: `python TVC-weboldal.pyw <TVC-tár mappája> <weboldal mappája>`.
+
 ## A gyűjtemény
 
 A forrásban csak 22 mintaprogram van, a teljes gyűjtemény a telepítőkben. A saját gyűjtemény a program melletti `gyujtemeny/` mappában van, és önmagában teljes: `katalogus.json`, `jatekok/` (zipek), `kepek/`, `mellekletek/`. Mentéskor ez változik. Ami a katalógusból kikerül, a `kuka/` mappába megy; a katalógus előző állapotából naponta egy a `mentesek/` mappában marad.
