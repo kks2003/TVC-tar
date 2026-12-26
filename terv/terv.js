@@ -201,7 +201,7 @@ async function ujfajlok(F,csere){
   const L=await beolvas(F);let db=0;
   for(const f of F){const g=L.find(y=>y.forras===f),x=g&&ujvaltozat(L,g,csere!=null?U.v[csere]:null);if(!x){uzen(`Ebben nincs indítható TVC-fájl: ${f.name}`);continue}
     if(!x.n)x.n=U.v.length?f.name.replace(/\.\w+$/,''):'Alapváltozat';
-    const t=keres(x.t.length?x.t[0].crc:x.crc);if(t&&csere==null)uzen(`Ez a fájl már megvan: ${t.p.c}, ${t.x.n}.`);
+    const pr=x.t.filter(programfajl),t=x.t.length?pr.length&&pr.every(y=>keres(y.crc))&&keres(pr[0].crc):keres(x.crc);if(t&&csere==null)uzen(`Ez a fájl már megvan: ${t.p.c}, ${t.x.n}.`);
     if(csere!=null)U.v[csere]=x;else{U.v.push(x);U.sel=U.v.length-1}db++}
   if(db)valtoz();
 }
@@ -274,22 +274,28 @@ function zipLista(b){
 }
 // egy fájlt magában és lemezen belül is keres; a lemezt a fájljai alapján ismeri fel
 const HOL=new Map;for(const p of P)for(const x of p.v)for(const f of x.t.length?x.t:x.f?[{nev:x.f,crc:x.crc}]:[])HOL.has(f.crc)?HOL.get(f.crc).push({p,x,f}):HOL.set(f.crc,[{p,x,f}]);
+for(const L of HOL.values())L.sort((a,b)=>a.x.t.length-b.x.t.length);   // előbb az, ahol önállóan van meg, nem egy gyűjtőlemezen
 const keres=crc=>(HOL.get(crc)||[])[0];
+// Egy lemezt csak a programjai azonosítanak: a CAS-fájlok és a DOS-programok. A DOS rendszerfájljai (COMMAND.COM), a több programhoz
+// is adott segédprogramok és az adatfájlok nem, attól még nem ugyanaz a program.
+const RENDSZER=/(^|[\\/])(command\.com|autoexec\.bat|config\.sys)$/i;
+const programfajl=f=>/\.cas$/i.test(f.nev)||/\.com$/i.test(f.nev)&&!RENDSZER.test(f.nev)&&new Set((HOL.get(f.crc)||[]).map(t=>t.p)).size<2;
 // a saját CRC-lista (tvclista.txt): egy értékhez több név is tartozhat
 const LISTA=new Map;for(const [c,nev,f] of CRCLISTA)LISTA.has(c)?LISTA.get(c).push({nev,f}):LISTA.set(c,[{nev,f}]);
 const nevek=crc=>[...new Set((LISTA.get(crc)||[]).map(x=>x.nev))].map(v).join(' vagy ');
 let talalt=[];
 function lemezlelet(g,i){
-  const L=g.lemez,van=L.filter(f=>keres(f.crc)),db=new Map;
-  van.forEach(f=>HOL.get(f.crc).forEach(t=>db.set(t.x,{...t,db:((db.get(t.x)||{}).db||0)+1})));
-  const legj=[...db.values()].sort((a,b)=>b.db-a.db||(a.x.t.length||1)-(b.x.t.length||1))[0],mind=L.length&&van.length===L.length;
-  const ism=L.filter(f=>LISTA.has(f.crc));
-  const cim=!L.length?'Üres lemez':mind?`Már megvan: ${v(legj.p.c)}, ${v(legj.x.n)}`:van.length?`Részben megvan: ${L.length} fájlból ${van.length}, ${v(legj.p.c)}`:ism.length?`A CRC-listádból ismert: ${L.length} fájlból ${ism.length}`:'Új, egyik fájlja sincs a gyűjteményben';
-  return `<div class="lelet lemezes"><div><strong class="${mind||!van.length&&ism.length===L.length?'van':'uj'}">${cim}</strong><br>${ikon('dsk')}${v(g.nev)}, ${L.length} fájl${mind&&legj.x.t.length>L.length?`<br>Az ismert lemezen ${legj.x.t.length} fájl van.`:''}</div>${legj?`<button class="masod" data-nyit="${legj.p.id}">Megnyitás</button>`:''}${mind||!L.length?'':`<button class="masod" data-uj="${i}">Felvétel új programként</button>`}
-  <details ${L.length<9?'open':''}><summary>A lemez tartalma</summary>${lemeztabla(L,f=>{const t=keres(f.crc);return t?`<span class="van">megvan: ${v(t.p.c)}</span>`:LISTA.has(f.crc)?`<span class="van">listában: ${nevek(f.crc)}</span>`:'<span class="uj">új</span>'})}</details></div>`;
+  const L=g.lemez,PR=L.filter(programfajl),van=PR.filter(f=>keres(f.crc)),db=new Map;
+  van.forEach(f=>new Map(HOL.get(f.crc).map(t=>[t.x,t])).forEach(t=>db.set(t.x,{...t,db:((db.get(t.x)||{}).db||0)+1})));
+  // legj: a gyűjtemény egyetlen változata, amelyikben minden megtalált program benne van; ha többfelé vannak, nincs ilyen
+  const legj=[...db.values()].filter(t=>t.db===van.length).sort((a,b)=>a.x.t.length-b.x.t.length)[0],mind=PR.length&&van.length===PR.length;
+  const ism=PR.filter(f=>LISTA.has(f.crc)),n=legj?`, ${v(legj.p.c)}`:'';
+  const cim=!L.length?'Üres lemez':!PR.length?'Nincs rajta program':mind?legj?`Már megvan: ${v(legj.p.c)}, ${v(legj.x.n)}`:`Mind a ${PR.length} programfájlja megvan`:van.length?`Részben megvan: ${PR.length} programfájlból ${van.length}${n}`:ism.length?`A CRC-listádból ismert: ${PR.length} programfájlból ${ism.length}`:'Új, egyik programja sincs a gyűjteményben';
+  return `<div class="lelet lemezes"><div><strong class="${mind||PR.length&&!van.length&&ism.length===PR.length?'van':'uj'}">${cim}</strong><br>${ikon('dsk')}${v(g.nev)}, ${L.length} fájl${mind&&legj&&legj.x.t.length>L.length?`<br>Az ismert lemezen ${legj.x.t.length} fájl van.`:''}</div>${legj?`<button class="masod" data-nyit="${legj.p.id}">Megnyitás</button>`:''}${mind||!PR.length?'':`<button class="masod" data-uj="${i}">Felvétel új programként</button>`}
+  <details ${L.length<9?'open':''}><summary>A lemez tartalma</summary>${lemeztabla(L,f=>{const t=keres(f.crc);if(RENDSZER.test(f.nev))return '<span class="nemcas">DOS-rendszerfájl</span>';if(!programfajl(f))return `<span class="nemcas">kísérőfájl, ${t?`megvan ezen a lemezen: ${v(t.x.f)}`:'új'}</span>`;return t?`<span class="van">megvan: ${v(t.p.c)}</span>`:LISTA.has(f.crc)?`<span class="van">listában: ${nevek(f.crc)}</span>`:'<span class="uj">új</span>'})}</details></div>`;
 }
 function lelet(L){talalt=L;
-  $('#eredmeny').innerHTML=L.slice(0,12).map((g,i)=>{if(g.lemez)return lemezlelet(g,i);const t=keres(g.crc),b=t&&t.x.t.length,l=nevek(g.crc);return `<div class="lelet"><div><strong class="${t||l?'van':'uj'}">${t?`Már megvan: ${v(t.p.c)}, ${v(t.x.n)}`:l?`Ismert a CRC-listádból: ${l}`:'Új, még nincs a gyűjteményben'}</strong><br>${v(g.nev)}, ${meret(g.meret)}, ${g.crc[0]==='$'?'':'TVC CRC '}${crcKi(g.crc)}${b?`<br>A(z) ${v(t.x.f)} lemezen ${v(t.f.nev)} néven szerepel.`:t&&t.x.f!==g.nev?`<br>A gyűjteményben ${v(t.x.f)} néven szerepel.`:''}${l&&!t?'<br>A gyűjteménybe még nincs felvéve.':t&&l?`<br>A CRC-listádban: ${l}.`:''}</div><button class="masod" ${t?`data-nyit="${t.p.id}"`:`data-uj="${i}"`}>${t?'Megnyitás':'Felvétel új programként'}</button></div>`}).join('')+(L.length>12?`<p>És még ${L.length-12} fájl a zipben.</p>`:'');
+  $('#eredmeny').innerHTML=L.slice(0,12).map((g,i)=>{if(g.lemez)return lemezlelet(g,i);if(RENDSZER.test(g.nev))return `<div class="lelet"><div><strong>DOS-rendszerfájl, nem program</strong><br>${v(g.nev)}, ${meret(g.meret)}</div></div>`;const t=keres(g.crc),b=t&&t.x.t.length,l=nevek(g.crc);return `<div class="lelet"><div><strong class="${t||l?'van':'uj'}">${t?`Már megvan: ${v(t.p.c)}, ${v(t.x.n)}`:l?`Ismert a CRC-listádból: ${l}`:'Új, még nincs a gyűjteményben'}</strong><br>${v(g.nev)}, ${meret(g.meret)}, ${g.crc[0]==='$'?'':'TVC CRC '}${crcKi(g.crc)}${b?`<br>A(z) ${v(t.x.f)} lemezen ${v(t.f.nev)} néven szerepel.`:t&&t.x.f!==g.nev?`<br>A gyűjteményben ${v(t.x.f)} néven szerepel.`:''}${l&&!t?'<br>A gyűjteménybe még nincs felvéve.':t&&l?`<br>A CRC-listádban: ${l}.`:''}</div><button class="masod" ${t?`data-nyit="${t.p.id}"`:`data-uj="${i}"`}>${t?'Megnyitás':'Felvétel új programként'}</button></div>`}).join('')+(L.length>12?`<p>És még ${L.length-12} fájl a zipben.</p>`:'');
 }
 const lemezkep=(nev,b)=>{const L=/\.(dsk|img)$/i.test(nev)&&lemezFajlok(b);return L?{nev,meret:b.length,crc:'',lemez:L.map(f=>({nev:f.nev,meret:f.adat.length,crc:crcje(f.nev,f.adat)}))}:null};
 async function kibont(b,z){   // egy fájl a zipből
