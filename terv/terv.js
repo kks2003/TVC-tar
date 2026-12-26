@@ -305,7 +305,7 @@ async function kiprobal(b){
   const r=await kuld('kiprobal?'+new URLSearchParams({emu,f:g.nev,benne,gep:$('#kpgep').value,bov:$('#kpbov').value,kart:$('#kpkart').value,...TELJES?{teljes:1}:{}}),g.forras);
   b.disabled=false;b.textContent=s;if(r.hiba)return uzen(r.hiba);
   if(r.zip)open(webcim({hol:'../kiprobal/'+r.zip},{...r.x,zip:r.zip},r.K));
-  const kart=r.x.dos||r.x.upmc?`${r.x.dos&&!r.cmd?'Ezen a lemezen nincs COMMAND.COM, a VT-DOS kérni fog egy rendszerlemezt. ':''}${r.x.upmc&&emu==='win'?'A * jelnél nyomj RETURN-t. ':''}Az A> után a program nevét írd be${r.com.length?', például: '+r.com.slice(0,6).join(', '):''}.`:'';
+  const kart=r.x.dos||r.x.upmc?`${!r.x.dos?'':r.potolt?'A lemezen nem volt COMMAND.COM, a kipróbált másolatra rátettem. ':r.cmd?'':'Ezen a lemezen nincs COMMAND.COM, és nem fér rá, vagy a gyűjteményben sincs. A VT-DOS addig kéri, amíg olyan lemezt nem teszel be, amelyiken van. '}${r.x.upmc&&emu==='win'?'A * jelnél nyomj RETURN-t. ':''}Az A> után a program nevét írd be${r.com.length?', például: '+r.com.slice(0,6).join(', '):''}.`:'';
   $('#kpuzen').textContent=kart;
   uzen(`Elindult az ${EMU[emu].n==='Ep128web'?'Ep128webben':'emulátorban ('+EMU[emu].n+')'}: ${nev}`);
 }

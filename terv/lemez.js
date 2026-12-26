@@ -24,3 +24,19 @@ function lemezFajlok(b){
   }
   return ki.length?ki:null;
 }
+// Fájl írása VT-DOS-lemez (FAT12) gyökerébe; új lemezképet ad vissza, vagy nullt, ha nem fér rá.
+function lemezreIr(regi,nev,adat){
+  const b=Uint8Array.from(regi),w=o=>b[o]|b[o+1]<<8,fat=w(14)*512,fh=w(22)*512,gyok=fat+b[16]*fh,db=w(17),eleje=gyok+db*32,kl=b[13]*512;
+  const vege=Math.min(Math.floor((Math.min(b.length,w(19)*512||b.length)-eleje)/kl)+2,Math.floor(fh*2/3));
+  const olvas=n=>{const x=w(fat+(n*3>>1));return n&1?x>>4:x&0xFFF};
+  const ir=(n,x)=>{for(let i=0;i<b[16];i++){const o=fat+i*fh+(n*3>>1);if(n&1){b[o]=b[o]&15|(x&15)<<4;b[o+1]=x>>4}else{b[o]=x&255;b[o+1]=b[o+1]&0xF0|x>>8}}};
+  let h=-1;for(let i=0;i<db&&h<0;i++)if(!b[gyok+i*32]||b[gyok+i*32]===0xE5)h=gyok+i*32;
+  const L=[];for(let n=2;n<vege&&L.length*kl<adat.length;n++)if(!olvas(n))L.push(n);
+  if(h<0||L.length*kl<adat.length||!L.length)return null;
+  if(!b[h]&&h+32<eleje)b[h+32]=0;   // a katalógus vége eggyel odébb kerül
+  L.forEach((n,i)=>{ir(n,L[i+1]||0xFFF);b.set(adat.subarray(i*kl,(i+1)*kl),eleje+(n-2)*kl)});
+  const [a,k='']=nev.toUpperCase().split('.');b.fill(0,h,h+32);
+  [...a.padEnd(8).slice(0,8)+k.padEnd(3).slice(0,3)].forEach((c,i)=>b[h+i]=c.charCodeAt(0));
+  b[h+11]=32;b[h+24]=0x21;b[h+26]=L[0]&255;b[h+27]=L[0]>>8;for(let i=0;i<4;i++)b[h+28+i]=adat.length>>>8*i&255;
+  return b;
+}

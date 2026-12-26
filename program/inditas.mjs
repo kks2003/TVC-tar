@@ -19,7 +19,7 @@ const ADAT=app.isPackaged&&process.platform!=='win32'?app.getPath('userData'):CS
 export const UPLOAD=path.join(ADAT,'upload');
 // a saját gyűjtemény (program/katalogus.mjs); amíg nincs, a csomagolt, annak híján a terv/ mintái látszanak
 nyit(path.join(ADAT,'gyujtemeny'),ADAT===CSOMAG?'':path.join(CSOMAG,'gyujtemeny'));
-const {emuParancs,lemezFajlok,NEMNYIT}=vm.runInNewContext(['lemez','parancs'].map(n=>readFileSync(path.join(ITT,'terv',n+'.js'),'utf8')).join('\n')+';({emuParancs,lemezFajlok,NEMNYIT})');
+const {emuParancs,lemezFajlok,lemezreIr,NEMNYIT}=vm.runInNewContext(['lemez','parancs'].map(n=>readFileSync(path.join(ITT,'terv',n+'.js'),'utf8')).join('\n')+';({emuParancs,lemezFajlok,lemezreIr,NEMNYIT})');
 const EXE={win:path.join(CSOMAG,'emulatorok','wintvc','WinTVCx64.exe'),free:path.join(ADAT,'emulatorok','freetvc',process.platform==='win32'?'freetvc.exe':'freetvc')};
 // A freeTVC a saját mappájába menti a beállításait, ezért írásvédett csomagból az első indításkor (és új változat után) kimásoljuk.
 const FREECSOMAG=path.join(CSOMAG,'emulatorok','freetvc');
@@ -201,6 +201,16 @@ async function futtat(k,{exe,args}){
 // Az Ep128webnek a zipet adjuk vissza, a másik kettő itt indul. A másolatokat a következő indulás takarítja el.
 const KIPROBAL='.kiprobal';let hanyadik=0;
 export const PROBAZIP=new Map;
+async function commandCom(){
+  for(const p of katalogus())for(const [,zip,f,,,,,,m={}] of p.v){
+    if(!m.dos||!zip)continue;
+    try{
+      const b=await zipje(zip,p.helyi),d=/\.zip$/i.test(zip)?kicsomagol(b).find(y=>y.nev.toLowerCase()===f.toLowerCase())?.adat:b;
+      const c=d&&lemezFajlok(d)?.find(y=>y.nev.toUpperCase()==='COMMAND.COM');if(c)return c.adat;
+    }catch{}
+  }
+  return null;
+}
 export async function kiprobal(q,b){
   let L=b[0]===0x50&&b[1]===0x4B?kicsomagol(b):[{nev:q.f,adat:b}],f=q.f;
   const lemeze=n=>{const x=L.find(y=>y.nev===n);if(!x)throw Error('Nincs ilyen fájl: '+n);return x.adat};
@@ -221,12 +231,15 @@ export async function kiprobal(q,b){
       f=q.benne.slice(m.length);adat=x.adat;upm=false;
     }else if(!D.some(y=>/\.cas$/i.test(y.nev))){if(!com.length)throw Error('A lemezen nincs indítható program.');dos=!upm;upmc=upm}
   }else if(q.kart)throw Error(`${az} cartridge lemezről indít programot, ehhez a lemezképet húzd be.`);
+  // COMMAND.COM nélkül a VT-DOS cartridge addig kérné a rendszerlemezt, amíg nem kap: a másolatra rátesszük a gyűjtemény egyik VT-DOS-lemezéről
+  let potolt=false;
+  if(dos&&!cmd){const c=await commandCom(),uj=c&&lemezreIr(adat,'COMMAND.COM',c);if(uj){adat=Buffer.from(uj);L=L.map(y=>y.nev===f?{nev:f,adat}:y);cmd=potolt=true}}
   const x={f,gep:q.gep==='64k+'||dos?'64k+':'64k',kell:[],jobb:[],...dos?{dos:1}:{},...upmc?{upmc:1}:{},.../\.cas$/i.test(f)&&(adat[0x82]|adat[0x83]<<8)>42500?{nagy:1}:{}};
   const K=[...['256k++','2dfx','GameCard','Multichip'].filter(k=>k===q.bov),...upm?['UPM']:[]];
   if(q.emu==='web'){
     if(NEMNYIT.web({...x,dos:0}))throw Error('Ezt a fájlt csak a WinTVC tudja betölteni.');
     PROBAZIP.clear();const zip=++hanyadik+'.zip';PROBAZIP.set(zip,csomag(L));
-    return {zip,x,K,com,cmd};
+    return {zip,x,K,com,cmd,potolt};
   }
   if(!Object.hasOwn(EXE,q.emu)||!allapot()[q.emu])throw Error('Ez az emulátor nincs meg ezen a gépen.');
   if(NEMNYIT[q.emu](x))throw Error('Ezt a fájlt csak a WinTVC tudja betölteni.');
@@ -239,7 +252,7 @@ export async function kiprobal(q,b){
   if(!f1)throw Error('Ezt a fájlnevet nem tudom kiírni: '+f);
   if(q.emu==='free'&&/\.wav$/i.test(f1))f1=await egybites(f1);
   await futtat(q,{exe:EXE[q.emu],args:emuParancs(q.emu,x,K,f1,await elokeszit(x,K,f1))});
-  return {x,com,cmd};
+  return {x,com,cmd,potolt};
 }
 // --parancsok <fájl>: minden változat fájljait előkészíti, és kiírja az indítóparancsokat; ellenőrzéshez, indítás nélkül
 export async function osszes(){
