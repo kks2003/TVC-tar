@@ -143,12 +143,14 @@ async function indit(){
   uzen(r.hiba||`A ${n} elindult: ${p.c}, ${x.n}.`);
 }
 function rajzol(){szurok();programok();adatlap()}
+// szűrés és keresés után, ha a kiválasztott program kiesett a listából, a lista első programja lesz a kiválasztott
+function ujszures(){szurok();programok();const e=$('#programok [data-id]');if(!e||illik(P0(A.id)))return;const ny=$('#reszlet').classList.contains('nyitva');valaszt(e.dataset.id);$('#reszlet').classList.toggle('nyitva',ny)}
 function valaszt(id){A.id=id;A.val=0;A.kep=P0(id).v[0]?.kep||0;$$('[data-id]').forEach(e=>{const be=e.dataset.id===id;e.setAttribute(e.tagName==='TR'?'aria-selected':'aria-pressed',be)});adatlap();$('#adatlap').scrollTop=0;$('#reszlet').classList.add('nyitva')}
 let ora;const uzen=s=>{const u=$('#uzenet');u.textContent=s;u.classList.add('be');clearTimeout(ora);ora=setTimeout(()=>u.classList.remove('be'),6000)};
 
-$('#szurok').addEventListener('click',e=>{const b=e.target.closest('.sorok button');if(!b)return;const [k,x]=Object.entries(b.dataset)[0],ert=k==='ev'?+x:x;A[k]=A[k]===ert?(k==='ev'?-1:''):ert;szurok();programok()});
+$('#szurok').addEventListener('click',e=>{const b=e.target.closest('.sorok button');if(!b)return;const [k,x]=Object.entries(b.dataset)[0],ert=k==='ev'?+x:x;A[k]=A[k]===ert?(k==='ev'?-1:''):ert;ujszures()});
 $('#programok').addEventListener('click',e=>{const f=e.target.closest('[data-rend]');if(f){const k=f.dataset.rend;A.le=A.rend===k&&!A.le;A.rend=k;$('#rend').value=k+(A.le?'-':'');programok();$(`[data-rend=${k}]`).focus();return}const b=e.target.closest('[data-id]');if(b)valaszt(b.dataset.id)});
-$('#keres').addEventListener('input',e=>{A.q=e.target.value.trim().toLocaleLowerCase('hu');if(nezet()!=='lista')location.hash='lista';szurok();programok()});
+$('#keres').addEventListener('input',e=>{A.q=e.target.value.trim().toLocaleLowerCase('hu');if(nezet()!=='lista')location.hash='lista';ujszures()});
 $('#rend').addEventListener('change',e=>{A.rend=e.target.value[0];A.le=e.target.value.endsWith('-');programok()});
 for(const [id,l] of [['#nkep',false],['#nlista',true]])$(id).addEventListener('click',()=>{A.lista=l;$('#nkep').setAttribute('aria-pressed',!l);$('#nlista').setAttribute('aria-pressed',l);programok()});
 $('#reszlet').addEventListener('click',e=>{const k=e.target.closest('[data-kep]');if(k){A.kep=+k.dataset.kep;kepresz();$(`[data-kep="${A.kep}"]`).focus()}
@@ -253,7 +255,7 @@ addEventListener('paste',e=>{const F=[...e.clipboardData.files].filter(f=>/^imag
 addEventListener('beforeunload',e=>{if(piszkos)e.preventDefault()});
 $('.teendo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(A,{gep:'',mufaj:'',kesz:'',ev:-1,q:''});
   if(b.dataset.t==='ev')A.ev=EVEK.length-1;if(b.dataset.t==='kesz')A.kesz='Ismeretlen';if(b.dataset.t==='fajl')A.q='nincs fájl';
-  $('#keres').value=A.q;$('#kesztorol').hidden=!A.kesz;keszitoszuro();szurok();programok();location.hash='lista'});
+  $('#keres').value=A.q;$('#kesztorol').hidden=!A.kesz;keszitoszuro();ujszures();location.hash='lista'});
 
 // --- képnagyító: a böngészőben és a szerkesztőben is
 const D=$('#nagyito');let ni=0,nk=[],ncime='';
@@ -355,7 +357,7 @@ const nezet=()=>['lista','szerkeszto','emulatorok'].find(n=>'#'+n===location.has
 function valt(){const n=nezet();$$('.nezet').forEach(e=>e.classList.toggle('be',e.id==='n-'+n));$$('nav a').forEach(a=>a.getAttribute('href')==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(n==='szerkeszto'&&(!piszkos||U.id!==A.id&&elhagy()))urlap();scrollTo(0,0)}
 addEventListener('hashchange',valt);
 function keszitoszuro(){const db=new Map;P.forEach(p=>keszitok(p).forEach(k=>db.set(k,(db.get(k)||0)+1)));
-  valaszto($('#v-szkeszito'),{id:'szkeszito',cimke:'Készítő',helyorzo:'Kezdj gépelni',ertek:A.kesz?[A.kesz]:[],lista:[...db].sort((a,b)=>a[0].localeCompare(b[0],'hu')),valt:x=>{A.kesz=x[0]||'';$('#kesztorol').hidden=!A.kesz;szurok();programok()}})}
+  valaszto($('#v-szkeszito'),{id:'szkeszito',cimke:'Készítő',helyorzo:'Kezdj gépelni',ertek:A.kesz?[A.kesz]:[],lista:[...db].sort((a,b)=>a[0].localeCompare(b[0],'hu')),valt:x=>{A.kesz=x[0]||'';$('#kesztorol').hidden=!A.kesz;ujszures()}})}
 $('#kesztorol').addEventListener('click',()=>{const b=$('#szkeszito');b.value='';b.focus();b.blur()});
 // --- a GameBase-ből beolvasott gyűjtemény
 const GY=typeof GYUJTEMENY!=='undefined';
