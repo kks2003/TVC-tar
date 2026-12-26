@@ -107,6 +107,8 @@ form h2{font-size:19px;font-weight:800;font-stretch:112%}form h3{font-size:16px;
 .ikon{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;vertical-align:-4px;margin-right:7px}
 .ikonok{display:inline-flex;gap:5px;color:var(--keret2);flex:none}@media (prefers-color-scheme:dark){.ikonok{color:var(--halk)}}.ikonok .ikon{margin:0}.also{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:5px}.also .cimkek{margin:0}
 .nemcas{color:var(--halk);font-size:14px}
+/* a lemez még nem ismert programjai */
+.lemez tr:has(.uj) td{background:#fff1b8;color:#1c1400}.lemez tr:has(.uj) td:first-child{box-shadow:inset 4px 0 0 var(--rossz)}.lemez tr:has(.uj) :is(td:first-child,.uj){font-weight:700}.lemez tr:has(.uj) .nemcas{color:#5a4a10}
 .lemez{max-height:260px;overflow:auto;border:1px solid var(--vonal);border-radius:4px}.lemez table{width:100%;border-collapse:collapse;font-size:14px}.lemez th,.lemez td{padding:4px 9px;text-align:left}.lemez thead th{position:sticky;top:0;background:var(--oldal)}.lemez th:nth-child(2),.lemez .szam{text-align:right;white-space:nowrap}
 .lemez code{white-space:nowrap}
 details summary{cursor:pointer;padding:6px 0;font-weight:600}.tartalom>td{padding-top:0!important}
