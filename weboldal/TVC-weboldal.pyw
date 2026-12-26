@@ -111,16 +111,17 @@ def kepfajl(n):
 
 
 def emulator(v):
-    """A webes emulátor hivatkozása, ugyanaz, mint a TVC-tárban (terv/terv.js, weblink); None, ha ott nem futtatható."""
+    """A webes emulátor hivatkozása, ugyanaz, mint a TVC-tárban (terv/terv.js, weblink), és a VT-DOS lemezek
+    a VT-DOS kazettás gépen indulnak; None, ha ott nem futtatható."""
     zipnev, f, gep = v[1], v[2], v[5]
     igeny, jobb, m = (list(v[6:9]) + [None] * 3)[:3]
     m, tip = m or {}, f.rsplit('.', 1)[-1].lower()
-    if not f or tip in ('ttp', 'bin') or m.get('nagy') or m.get('dos'):
+    if not f or tip in ('ttp', 'bin') or m.get('nagy'):
         return None
     k = [*(igeny or []), *(jobb or [])]
     s = [6 if 'UPM' in k else 1 if tip == 'dsk' or 'VT-DOS' in k else 2, 4 if 'Multichip' in k else 0, 3 if 'GameCard' in k else 0, 5 if '256k++' in k else 0]
     q = lambda x: quote(x, safe='')
-    return (f"{EMU}#m={'tvc64p-22' if gep == '64k+' else 'tvc64-12'}&s={','.join(map(str, s))}&fx={int('2dfx' in k)}"
+    return (f"{EMU}#m={'tvc64p-22-vtdoscart' if m.get('dos') else 'tvc64p-22' if gep == '64k+' else 'tvc64-12'}&s={','.join(map(str, s))}&fx={int('2dfx' in k)}"
             f"&url={q(LETOLT + q(zipnev))}&n={q(zipnev)}" + ('&start=' + q(f) if tip == 'cas' else ''))
 
 
