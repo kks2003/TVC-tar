@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {CSOMAG,UPLOAD,allapot,indit,melleklet,osszes,takarit,zipje} from './inditas.mjs';
+import {CSOMAG,PROBAZIP,UPLOAD,allapot,indit,kiprobal,melleklet,osszes,takarit,zipje} from './inditas.mjs';
 import * as KAT from './katalogus.mjs';
 import * as NET from './net.mjs';
 
@@ -38,12 +38,14 @@ let sor=Promise.resolve();   // a katalógus írásai egymás után
 const sorban=f=>k=>sor=sor.then(()=>f(k));
 const IRO=Object.fromEntries(Object.entries(MENT).map(([n,f])=>[n,sorban(muvelet(async k=>f(await k.json())))]));
 IRO.feltoltes=muvelet(async k=>{const q=new URL(k.url).searchParams,b=Buffer.from(await k.arrayBuffer());if(!b.length||b.length>2**27)throw Error('A fájl üres vagy túl nagy.');return {nev:await KAT.felvesz(q.get('fajta'),q.get('nev')||'',b)}});
+IRO.kiprobal=muvelet(async k=>{const b=Buffer.from(await k.arrayBuffer());if(!b.length||b.length>2**27)throw Error('A fájl üres vagy túl nagy.');return kiprobal(Object.fromEntries(new URL(k.url).searchParams),b)});
 IRO.frissites=sorban(muvelet(frissit));
 IRO['net/megnez']=sorban(muvelet(NET.megnez));IRO['net/atvesz']=sorban(muvelet(NET.atvesz));
 IRO['net/kiad']=sorban(muvelet(async()=>{const o=await NET.kiad(UPLOAD);shell.showItemInFolder(o.fajl);return o}));
 const MELLEKLET=muvelet(async k=>{const {id,i}=await k.json(),h=await shell.openPath(melleklet(id,i));if(h)throw Error(h)});
 async function helyi(ut){
   const js=ut==='adatok.js'?KAT.adatokJs():ut==='lemezek.js'?KAT.lemezekJs():null;if(js)return new Response(js,{headers:{'content-type':TIPUS['.js'],'cache-control':'no-store'}});
+  if(ut.startsWith('kiprobal/')){const b=PROBAZIP.get(ut.slice(9));return b?new Response(b,{headers:{'content-type':'application/octet-stream'}}):NINCS.clone()}
   if(ut.startsWith('jatekok/'))try{return new Response(await zipje(ut.slice(8)),{headers:{'content-type':'application/octet-stream'}})}catch{return NINCS.clone()}
   const kf=/^(kepek|mellekletek)\/([^/]+)$/.exec(ut);
   if(kf&&KAT.TIPUSOK.kepek.test(ut))try{return new Response(await fs.readFile(KAT.hol(kf[1],kf[2])),{headers:{'content-type':TIPUS[path.extname(ut).toLowerCase()]}})}catch{}

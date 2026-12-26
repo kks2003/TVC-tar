@@ -8,7 +8,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {TIPUSOK,hol,nevek,nyit,programok as katalogus,van} from './katalogus.mjs';
-import {kicsomagol} from './zip.mjs';
+import {csomag,kicsomagol} from './zip.mjs';
 
 const ITT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // CSOMAG: amit a program magával hoz (emulatorok, gyujtemeny). A kész programnál az exe mellett van, macOS-en a TVC-tar.app-on belül,
@@ -88,6 +88,7 @@ const mappanev=zip=>zip.normalize('NFD').replace(/[^\w.+-]/g,'_');
 // (az emulátorból lemezre mentettek bele), vagy aminek a zipje nincs meg, az marad.
 export async function takarit(kor=432e5){
   const M=await programok();
+  for(const d of await fs.readdir(path.join(M,KIPROBAL)).catch(()=>[]))if(!d.startsWith(process.pid+'-'))await fs.rm(path.join(M,KIPROBAL,d),{recursive:true,force:true}).catch(()=>{});
   const zipek=new Map((await nevek('jatekok')).map(n=>[mappanev(n),n])),ki=[];
   for(const d of await fs.readdir(M,{withFileTypes:true})){
     if(!d.isDirectory())continue;
@@ -178,8 +179,8 @@ Start-Sleep -Milliseconds 300
 if($w.AppActivate(${pid})){$w.SendKeys('%{ENTER}')}`;
   spawn('powershell.exe',['-NoProfile','-NonInteractive','-Command',ps],{windowsHide:true,stdio:'ignore'}).on('error',()=>{});
 }
-export async function indit(k){
-  const {exe,args}=await parancs(k);
+export const indit=async k=>futtat(k,await parancs(k));
+async function futtat(k,{exe,args}){
   if(k.emu==='free')await freeTeljes(!!k.teljes).catch(()=>{});   // írásvédett mappában ablakban indul
   // a kimenete fájlba megy, hogy hiba esetén az emulátor saját üzenete is látszódjon
   const naplo=path.join(app.getPath('userData'),'emulator.log'),ki=openSync(naplo,'w');
@@ -190,6 +191,42 @@ export async function indit(k){
     g.once('exit',kod=>kod?rossz(Error(`Az emulátor hibával kilépett (${kod}). `+readFileSync(naplo,'utf8').trim().split(/\r?\n/).pop())):jo());
     setTimeout(jo,2500);g.unref();
   });
+}
+// A Szerkesztésben behúzott fájl kipróbálása felvétel nélkül. b: a fájl vagy zip, amit behúztak; q.f: benne az indítandó; q.benne: a lemez egyik
+// CAS-fájlja, ez a lemezről kimásolva indul, a mappája többi fájljával együtt, hogy a folytatását is megtalálja.
+// Az Ep128webnek a zipet adjuk vissza, a másik kettő itt indul. A másolatokat a következő indulás takarítja el.
+const KIPROBAL='.kiprobal';let hanyadik=0;
+export const PROBAZIP=new Map;
+export async function kiprobal(q,b){
+  let L=b[0]===0x50&&b[1]===0x4B?kicsomagol(b):[{nev:q.f,adat:b}],f=q.f;
+  const lemeze=n=>{const x=L.find(y=>y.nev===n);if(!x)throw Error('Nincs ilyen fájl: '+n);return x.adat};
+  let adat=lemeze(f),upm=false,dos=false;
+  if(/\.(dsk|img)$/i.test(f)){
+    const D=lemezFajlok(adat);if(!D)throw Error('Ezt a lemezt nem tudom elolvasni.');
+    upm=!(adat[11]===0&&adat[12]===2);
+    if(q.benne){
+      const x=D.find(y=>y.nev===q.benne),m=q.benne.replace(/[^\\]*$/,'');if(!x)throw Error('Nincs ilyen fájl a lemezen: '+q.benne);
+      L=D.filter(y=>y.nev.startsWith(m)&&!y.nev.slice(m.length).includes('\\')).map(y=>({nev:y.nev.slice(m.length),adat:Buffer.from(y.adat)}));
+      f=q.benne.slice(m.length);adat=x.adat;upm=false;
+    }else if(!D.some(y=>/\.cas$/i.test(y.nev))){if(!D.some(y=>/\.com$/i.test(y.nev)))throw Error('A lemezen nincs indítható program.');dos=!upm}
+  }
+  const x={f,gep:q.gep==='64k+'||dos?'64k+':'64k',kell:[],jobb:[],...dos?{dos:1}:{},.../\.cas$/i.test(f)&&(adat[0x82]|adat[0x83]<<8)>42500?{nagy:1}:{}};
+  const K=[...['256k++','2dfx','GameCard','Multichip'].filter(k=>k===q.bov),...upm?['UPM']:[]];
+  if(q.emu==='web'){
+    if(NEMNYIT.web({...x,dos:0}))throw Error('Ezt a fájlt csak a WinTVC tudja betölteni.');
+    PROBAZIP.clear();const zip=++hanyadik+'.zip';PROBAZIP.set(zip,csomag(L));
+    return {zip,x,K};
+  }
+  if(!Object.hasOwn(EXE,q.emu)||!allapot()[q.emu])throw Error('Ez az emulátor nincs meg ezen a gépen.');
+  if(NEMNYIT[q.emu](x))throw Error('Ezt a fájlt csak a WinTVC tudja betölteni.');
+  if(K.some(k=>HIBAS[q.emu].includes(k)))throw Error(`Ezt a bővítőt a WinTVC nem ismeri: ${q.bov}.`);
+  if(q.emu==='free')await freeKesz();
+  const mappa=path.join(await programok(),KIPROBAL,process.pid+'-'+ ++hanyadik);let f1='';
+  for(const y of L){const c=path.resolve(mappa,biztos(y.nev));if(!c.startsWith(mappa+path.sep))continue;await fs.mkdir(path.dirname(c),{recursive:true});await fs.writeFile(c,y.adat);if(y.nev===f)f1=c}
+  if(!f1)throw Error('Ezt a fájlnevet nem tudom kiírni: '+f);
+  if(q.emu==='free'&&/\.wav$/i.test(f1))f1=await egybites(f1);
+  await futtat(q,{exe:EXE[q.emu],args:emuParancs(q.emu,x,K,f1,await elokeszit(x,K,f1))});
+  return {};
 }
 // --parancsok <fájl>: minden változat fájljait előkészíti, és kiírja az indítóparancsokat; ellenőrzéshez, indítás nélkül
 export async function osszes(){

@@ -55,6 +55,9 @@
       <p>Húzz ide egy fájlt, zipet vagy lemezképet. A TVC CRC alapján megmondom, benne van-e a gyűjteményben vagy a CRC-listádban, akkor is, ha más a neve.</p></div>
       <div class="gombok"><label class="gomb">Fájl kiválasztása<input id="fajl" type="file" multiple class="rejtett"></label>
       <button class="masod" data-proba="0">Példa: átnevezett fájl</button><button class="masod" data-proba="1">Példa: a CRC-listából ismert</button><button class="masod" data-proba="2">Példa: új fájl</button></div>
+      <div id="kpbeall" hidden><b>Kipróbálás felvétel nélkül:</b> <label>Emulátor <select id="kpemu"></select></label>
+        <label>Gép <select id="kpgep"><option>64k</option><option>64k+</option></select></label>
+        <label>Bővítő <select id="kpbov"><option value="">nincs</option><option>256k++</option><option>2dfx</option><option>GameCard</option><option>Multichip</option></select></label></div>
       <div id="eredmeny" aria-live="polite"></div>
     </div>
     <form id="urlap"></form>

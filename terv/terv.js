@@ -76,13 +76,14 @@ const KILEP={win:'Alt+Enter',free:'F11',web:'F10 vagy Esc'};
 const be=(p,x,j)=>!KI.has(p.id+'|'+x.n+'|'+j);
 const kartyak=(e,p,x)=>[...x.kell,...x.jobb.filter(j=>!EMU[e].nem.includes(j)&&be(p,x,j))];
 // hely: 0 = lemezkártya vagy FILE:, 1 = Multichip (a Jukebox csak itt fogadja el), 2 = GameCard, 3 = 256k++
-function weblink(p,x){
-  const K=kartyak('web',p,x),lemez=kit(x)==='dsk',upm=K.includes('UPM');
+const weblink=(p,x)=>webcim(p,x,kartyak('web',p,x));
+function webcim(p,x,K){
+  const lemez=kit(x)==='dsk',upm=K.includes('UPM');
   const s=[upm?6:lemez||K.includes('VT-DOS')?1:2,K.includes('Multichip')?4:0,K.includes('GameCard')?3:0,K.includes('256k++')?5:0];
   // a tvc.homeserver.hu fájljait is címmel adjuk át: így pontosan a megadott gép és kártyák maradnak
-  const hol=p.helyi?'../fajlok/'+x.zip:HELYBEN?'../jatekok/'+encodeURIComponent(x.zip):'https://tvc.homeserver.hu/dl.php?file='+encodeURIComponent(x.zip);
+  const hol=p.hol||(p.helyi?'../fajlok/'+x.zip:HELYBEN?'../jatekok/'+encodeURIComponent(x.zip):'https://tvc.homeserver.hu/dl.php?file='+encodeURIComponent(x.zip));
   const mit=kit(x)==='bin'?'':`&url=${encodeURIComponent(hol)}&n=${encodeURIComponent(x.zip)}`+(kit(x)==='cas'?'&start='+encodeURIComponent(x.f):'');
-  return (HELYBEN?TELJES?'emu/?teljes':'emu/':'https://kks2003.github.io/Ep128web/')+`#m=${x.gep==='64k+'?'tvc64p-22':'tvc64-12'}&s=${s}&fx=${K.includes('2dfx')?1:0}`+mit;
+  return (HELYBEN?TELJES?'emu/?teljes':'emu/':'https://kks2003.github.io/Ep128web/')+`#m=${p.hol&&x.dos?'tvc64p-22-vtdoscart':x.gep==='64k+'?'tvc64p-22':'tvc64-12'}&s=${s}&fx=${K.includes('2dfx')?1:0}`+mit;
 }
 function parancs(e,p,x){
   if(e==='web')return decodeURIComponent(decodeURIComponent(weblink(p,x))).replace(/^[^#]*/,'');
@@ -285,19 +286,29 @@ const LISTA=new Map;for(const [c,nev,f] of CRCLISTA)LISTA.has(c)?LISTA.get(c).pu
 const nevek=crc=>[...new Set((LISTA.get(crc)||[]).map(x=>x.nev))].map(v).join(' vagy ');
 let talalt=[];
 function lemezlelet(g,i){
+  const cas=f=>/\.cas$/i.test(f.nev)?probagomb(i,f.nev,'Indítás'):'';
   const L=g.lemez,PR=L.filter(programfajl),van=PR.filter(f=>keres(f.crc)),db=new Map;
   van.forEach(f=>new Map(HOL.get(f.crc).map(t=>[t.x,t])).forEach(t=>db.set(t.x,{...t,db:((db.get(t.x)||{}).db||0)+1})));
   // legj: a gyűjtemény egyetlen változata, amelyikben minden megtalált program benne van; ha többfelé vannak, nincs ilyen
   const legj=[...db.values()].filter(t=>t.db===van.length).sort((a,b)=>a.x.t.length-b.x.t.length)[0],mind=PR.length&&van.length===PR.length;
   const ism=PR.filter(f=>LISTA.has(f.crc)),n=legj?`, ${v(legj.p.c)}`:'';
   const cim=!L.length?'Üres lemez':!PR.length?'Nincs rajta program':mind?legj?`Már megvan: ${v(legj.p.c)}, ${v(legj.x.n)}`:`Mind a ${PR.length} programfájlja megvan`:van.length?`Részben megvan: ${PR.length} programfájlból ${van.length}${n}`:ism.length?`A CRC-listádból ismert: ${PR.length} programfájlból ${ism.length}`:'Új, egyik programja sincs a gyűjteményben';
-  return `<div class="lelet lemezes"><div><strong class="${mind||PR.length&&!van.length&&ism.length===PR.length?'van':'uj'}">${cim}</strong><br>${ikon('dsk')}${v(g.nev)}, ${L.length} fájl${mind&&legj&&legj.x.t.length>L.length?`<br>Az ismert lemezen ${legj.x.t.length} fájl van.`:''}</div>${legj?`<button class="masod" data-nyit="${legj.p.id}">Megnyitás</button>`:''}${mind||!PR.length?'':`<button class="masod" data-uj="${i}">Felvétel új programként</button>`}
+  return `<div class="lelet lemezes"><div><strong class="${mind||PR.length&&!van.length&&ism.length===PR.length?'van':'uj'}">${cim}</strong><br>${ikon('dsk')}${v(g.nev)}, ${L.length} fájl${mind&&legj&&legj.x.t.length>L.length?`<br>Az ismert lemezen ${legj.x.t.length} fájl van.`:''}</div>${L.length?probagomb(i):''}${legj?`<button class="masod" data-nyit="${legj.p.id}">Megnyitás</button>`:''}${mind||!PR.length?'':`<button class="masod" data-uj="${i}">Felvétel új programként</button>`}
   <details ${L.length<9?'open':''}><summary>A lemez tartalma${mind||!PR.length?'':`, <b>${PR.length-van.length} új program</b>`}</summary>${lemeztabla(L,f=>{const t=keres(f.crc);const pr=programfajl(f);
     if(!pr)return `<span class="nemcas">${t?'megvan':'nincs meg'} (${RENDSZER.test(f.nev)?'DOS-rendszerfájl':'kísérőfájl'+(t?', '+v(t.x.f):'')})</span>`;
-    return t?`<span class="van">megvan: ${v(t.p.c)}</span>`:`<span class="uj">új${LISTA.has(f.crc)?`, a CRC-listádban: ${nevek(f.crc)}`:''}</span>`})}</details></div>`;
+    return t?`<span class="van">megvan: ${v(t.p.c)}</span>${cas(f)}`:`<span class="uj">új${LISTA.has(f.crc)?`, a CRC-listádban: ${nevek(f.crc)}`:''}</span>${cas(f)}`})}</details></div>`;
 }
-function lelet(L){talalt=L;
-  $('#eredmeny').innerHTML=L.slice(0,12).map((g,i)=>{if(g.lemez)return lemezlelet(g,i);if(RENDSZER.test(g.nev))return `<div class="lelet"><div><strong>DOS-rendszerfájl, nem program</strong><br>${v(g.nev)}, ${meret(g.meret)}</div></div>`;const t=keres(g.crc),b=t&&t.x.t.length,l=nevek(g.crc);return `<div class="lelet"><div><strong class="${t||l?'van':'uj'}">${t?`Már megvan: ${v(t.p.c)}, ${v(t.x.n)}`:l?`Ismert a CRC-listádból: ${l}`:'Új, még nincs a gyűjteményben'}</strong><br>${v(g.nev)}, ${meret(g.meret)}, ${g.crc[0]==='$'?'':'TVC CRC '}${crcKi(g.crc)}${b?`<br>A(z) ${v(t.x.f)} lemezen ${v(t.f.nev)} néven szerepel.`:t&&t.x.f!==g.nev?`<br>A gyűjteményben ${v(t.x.f)} néven szerepel.`:''}${l&&!t?'<br>A gyűjteménybe még nincs felvéve.':t&&l?`<br>A CRC-listádban: ${l}.`:''}</div><button class="masod" ${t?`data-nyit="${t.p.id}"`:`data-uj="${i}"`}>${t?'Megnyitás':'Felvétel új programként'}</button></div>`}).join('')+(L.length>12?`<p>És még ${L.length-12} fájl a zipben.</p>`:'');
+const probagomb=(i,benne,nev='Kipróbálás')=>HELYBEN&&INDUL.test(benne||talalt[i].nev)?`<button class="masod" data-kiprobal="${i}" ${benne?`data-benne="${v(benne)}"`:''} title="Elindítja a választott emulátorban, a gyűjteménybe nem veszi fel">${nev}</button>`:'';
+async function kiprobal(b){
+  const g=talalt[b.dataset.kiprobal],benne=b.dataset.benne||'',nev=benne||g.nev,emu=$('#kpemu').value,s=b.textContent;if(!g.forras)return;
+  b.disabled=true;b.textContent='Indul…';
+  const r=await kuld('kiprobal?'+new URLSearchParams({emu,f:g.nev,benne,gep:$('#kpgep').value,bov:$('#kpbov').value,...TELJES?{teljes:1}:{}}),g.forras);
+  b.disabled=false;b.textContent=s;if(r.hiba)return uzen(r.hiba);
+  if(r.zip)open(webcim({hol:'../kiprobal/'+r.zip},{...r.x,zip:r.zip},r.K));
+  uzen(`Elindult az ${EMU[emu].n==='Ep128web'?'Ep128webben':'emulátorban ('+EMU[emu].n+')'}: ${nev}`);
+}
+function lelet(L){talalt=L;$('#kpbeall').hidden=!HELYBEN||!L.some(g=>INDUL.test(g.nev));
+  $('#eredmeny').innerHTML=L.slice(0,12).map((g,i)=>{if(g.lemez)return lemezlelet(g,i);if(RENDSZER.test(g.nev))return `<div class="lelet"><div><strong>DOS-rendszerfájl, nem program</strong><br>${v(g.nev)}, ${meret(g.meret)}</div></div>`;const t=keres(g.crc),b=t&&t.x.t.length,l=nevek(g.crc);return `<div class="lelet"><div><strong class="${t||l?'van':'uj'}">${t?`Már megvan: ${v(t.p.c)}, ${v(t.x.n)}`:l?`Ismert a CRC-listádból: ${l}`:'Új, még nincs a gyűjteményben'}</strong><br>${v(g.nev)}, ${meret(g.meret)}, ${g.crc[0]==='$'?'':'TVC CRC '}${crcKi(g.crc)}${b?`<br>A(z) ${v(t.x.f)} lemezen ${v(t.f.nev)} néven szerepel.`:t&&t.x.f!==g.nev?`<br>A gyűjteményben ${v(t.x.f)} néven szerepel.`:''}${l&&!t?'<br>A gyűjteménybe még nincs felvéve.':t&&l?`<br>A CRC-listádban: ${l}.`:''}</div><span class="gombsor">${probagomb(i)}<button class="masod" ${t?`data-nyit="${t.p.id}"`:`data-uj="${i}"`}>${t?'Megnyitás':'Felvétel új programként'}</button></span></div>`}).join('')+(L.length>12?`<p>És még ${L.length-12} fájl a zipben.</p>`:'');
 }
 const lemezkep=(nev,b)=>{const L=/\.(dsk|img)$/i.test(nev)&&lemezFajlok(b);return L?{nev,meret:b.length,crc:'',lemez:L.map(f=>({nev:f.nev,meret:f.adat.length,crc:crcje(f.nev,f.adat)}))}:null};
 async function kibont(b,z){   // egy fájl a zipből
@@ -317,7 +328,7 @@ ej.addEventListener('dragenter',()=>ej.classList.add('huz'));ej.addEventListener
 ej.addEventListener('drop',e=>{ej.classList.remove('huz');fajlok([...e.dataTransfer.files])});
 $('#fajl').addEventListener('change',e=>{fajlok([...e.target.files]);e.target.value=''});
 const PROBA=[[{nev:'MR. ALEX.cas',crc:'1209360',meret:21482}],[{nev:'AKNAK.CAS',crc:'673753',meret:6942}],[{nev:'32.cas',crc:'1105560',meret:24156}]];
-ej.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ej.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.kiprobal)return kiprobal(b);
   if(d.proba)lelet(PROBA[d.proba]);if((d.nyit||d.uj)&&!elhagy())return;if(d.nyit){valaszt(d.nyit);$('#reszlet').classList.remove('nyitva');urlap()}
   if(d.uj){const g=talalt[d.uj],n=g.nev.split('/').pop(),x=ujvaltozat(talalt,{...g,kert:true});if(!x)return uzen('Ez nem indítható TVC-fájl.');x.n='Alapváltozat';
     urlap({c:((LISTA.get(g.crc)||[])[0]||{nev:n.replace(/\.[^.]+$/,'')}).nev.replace(/\s*\(\d+\/\d+\).*$/,''),p:[],v:[x]});$('#urlap').scrollIntoView()}});
@@ -329,7 +340,9 @@ $('#tudas').innerHTML='<thead><tr><td></td>'+Object.values(EMU).map(e=>`<th>${e.
 function utak(){$('#utak').innerHTML=[['WinTVC','win'],['freeTVC','free'],['Ep128web','']].map(([n,e])=>{
   const jo=!e||VAN[e],hol=!e?'A program része, a legfrissebb változat az internetről töltődik.':VAN.utak?(VAN[e]?VAN.utak[e]:e==='win'&&VAN.rendszer!=='win32'?'Csak Windowson fut.':'Nincs meg. Ide kell tenni: '+VAN.utak[e]):'Az asztali program mellett, az emulatorok mappában.';
   return `<div class="ut"><strong>${n}</strong><span>${v(hol)}</span><b class="${jo?'igen':'nem'}">${VAN.utak?(jo?'megvan':'nincs'):''}</b></div>`}).join('')}
-utak();if(HELYBEN)fetch('emulatorok').then(r=>r.json()).then(x=>{VAN=x;utak()});
+utak();if(HELYBEN)fetch('emulatorok').then(r=>r.json()).then(x=>{VAN=x;utak();
+  $('#kpemu').innerHTML=['web','free','win'].filter(e=>e==='web'||VAN[e]).map(e=>`<option value="${e}">${EMU[e].n}</option>`).join('');const k=localStorage.getItem('tvctar.kpemu');if(k==='web'||VAN[k])$('#kpemu').value=k;
+  $('#kpemu').onchange=e=>localStorage.setItem('tvctar.kpemu',e.target.value)});
 
 // --- nézetváltás
 const nezet=()=>['lista','szerkeszto','emulatorok'].find(n=>'#'+n===location.hash)||'lista';
