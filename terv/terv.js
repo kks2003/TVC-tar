@@ -32,9 +32,11 @@ const osszes=p=>{const kell=new Set,jobb=new Set;p.v.forEach(x=>{if(x.gep==='64k
   return `<span class="cimkek">${alap?'<span class="cimke">64k</span>':''}${[...kell].map(k=>`<span class="cimke kell">${k}</span>`).join('')}${[...jobb].filter(k=>!kell.has(k)).map(k=>`<span class="cimke jobb">${k}</span>`).join('')}</span>`};
 
 // --- szűrés
+// a CRC teljes egyezéssel, öt jegytől az elejével is megtalálható; a közepe nem számít, különben egy évszám is CRC-kre találna
+const crcre=p=>(p.crck??=p.v.flatMap(x=>(x.t.length?x.t:[x]).map(y=>String(y.crc||'').replace('$','').toLowerCase())).filter(Boolean)).some(c=>c===A.q||A.q.length>4&&c.startsWith(A.q.replace('$','')));
 const illik=(p,ki)=>(ki==='gep'||!A.gep||van(p,A.gep))&&(ki==='mufaj'||!A.mufaj||p.m===A.mufaj||p.m.startsWith(A.mufaj+'/'))
   &&(ki==='kesz'||!A.kesz||keszitok(p).includes(A.kesz))&&(ki==='ev'||A.ev<0||p.e>=EVEK[A.ev][1]&&p.e<=EVEK[A.ev][2])
-  &&(!A.q||(p.szoveg??=[p.c,p.k,p.e||'',p.l,...p.x?['melléklet',...p.x.flat()]:[],...p.v.flatMap(x=>[x.n,x.zip,x.f||'nincs fájl',...x.t.length?x.t.flatMap(y=>[y.nev,y.crc]):[x.crc]])].join(' ').toLocaleLowerCase('hu')).includes(A.q));
+  &&(!A.q||(p.szoveg??=[p.c,p.k,p.e||'',p.l,...p.x?['melléklet',...p.x.flat()]:[],...p.v.flatMap(x=>[x.n,x.zip,x.f||'nincs fájl',...x.t.length?x.t.map(y=>y.nev):[]])].join(' ').toLocaleLowerCase('hu')).includes(A.q)||crcre(p));
 const gomb=(mit,ert,nev,db,o='')=>`<button data-${mit}="${v(ert)}" class="${o}" aria-pressed="${A[mit]===ert}"><span>${v(nev)}</span><b>${db}</b></button>`;
 function szurok(){
   const db=(ki,f)=>P.filter(p=>illik(p,ki)&&f(p)).length;
