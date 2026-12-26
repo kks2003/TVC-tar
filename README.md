@@ -55,7 +55,7 @@ A feltöltendő `katalogus.json` az Emulátorok lap alján, „Az internetes ada
 
 ## A weboldal programoldalai
 
-A `weboldal/TVC-weboldal.pyw` külön program (Python kell hozzá, más nem): a TVC-tár `gyujtemeny/katalogus.json` fájljából elkészíti a tvc.homeserver.hu `tvc_programok_*.html` oldalait magyarul és angolul, és átírja a darabszámot a főoldalukon. Az angol műfajok és leírások a weboldal `html/galeria/data/games_en.json` fájljából jönnek. Csak a megváltozott oldalakat írja ki, és felsorolja őket. Ablak nélkül: `python TVC-weboldal.pyw <TVC-tár mappája> <weboldal mappája>`.
+A `weboldal/TVC-weboldal.pyw` külön program (Python kell hozzá, más nem): a TVC-tár `gyujtemeny/katalogus.json` fájljából elkészíti a tvc.homeserver.hu `tvc_programok_*.html` oldalait magyarul és angolul, és átírja a darabszámot a főoldalukon. Az angol műfajok és leírások a weboldal `html/galeria/data/games_en.json` fájljából jönnek. Az ott hiányzó leírások a `weboldal/leirasok_en.json` fájlban vannak. Csak a megváltozott oldalakat írja ki, és felsorolja őket. Ablak nélkül: `python TVC-weboldal.pyw <TVC-tár mappája> <weboldal mappája>`.
 
 ## A gyűjtemény
 

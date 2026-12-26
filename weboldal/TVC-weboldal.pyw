@@ -2,7 +2,8 @@
 
 A TVC-tár gyujtemeny/katalogus.json fájljából elkészíti a tvc_programok_0.html … tvc_programok_z.html oldalakat magyarul (html/)
 és angolul (en/html/), és átírja a darabszámot a tvc_programok.html főoldalon. Mást nem ír, a zipekhez és a képekhez nem nyúl.
-Az angol szövegek a weboldal html/galeria/data/games_en.json fájljából jönnek.
+Az angol szövegek a weboldal html/galeria/data/games_en.json fájljából jönnek, az ott hiányzó leírások a program melletti
+leirasok_en.json-ból (magyar szöveg: angol szöveg).
 
 Ablak nélkül: python TVC-weboldal.pyw <TVC-tár mappája> <weboldal mappája>
 """
@@ -16,6 +17,7 @@ from urllib.parse import quote
 
 ITT = os.path.dirname(os.path.abspath(__file__))
 BEALLITAS = os.path.join(ITT, 'beallitas.json')
+SAJAT_EN = os.path.join(ITT, 'leirasok_en.json')
 BETUK = '0ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 EMU = 'https://kks2003.github.io/Ep128web/'
 LETOLT = 'https://tvc.homeserver.hu/dl.php?file='
@@ -304,6 +306,10 @@ def keszit(tar, web, ir=print):
     except FileNotFoundError:
         ford = Forditas({})
         ir('Nincs meg a games_en.json, az angol oldalakon magyarul marad a műfaj és a leírás.')
+    if os.path.isfile(SAJAT_EN):
+        with open(SAJAT_EN, encoding='utf-8') as be:
+            for k, s in json.load(be).items():
+                ford.leiras.setdefault(egysor(k), s)
     csoport = {l: [] for l in BETUK}
     for p in P:
         csoport[betu(p['c'])].append(p)
