@@ -20,7 +20,8 @@ function emuParancs(e,x,K,fajl,o={}){
     // mert a WinTVC megjegyzi a legutóbbi kártyákat.
     [k('UPM')?'hbf-UPM.rom':lemez?'hbf.rom':t==='cas'?'tvcfileio.rom':'',k('Multichip')?'sndmx-ures.bin':'',
       k('GameCard')?t==='bin'?'TVC-GameCard-r1229.bin':'gamecard-ures.bin':'',''].forEach((f,i)=>a.push('/i'+i,f));
-    if(x.dos)a.push('/d',fajl,'/c','VTDOS12.crt');   // ebben a sorrendben, /a nélkül; másképp BASIC-ben marad
+    if(x.upmc)a.push('/d',fajl,'/c','upm.crt');   // UPM cartridge: RETURN-re vár, aztán parancssor
+    else if(x.dos)a.push('/d',fajl,'/c','VTDOS12.crt');   // ebben a sorrendben, /a nélkül; másképp BASIC-ben marad
     else if(lemez)a.push('/d',fajl,'/a',...k('UPM')?[o.nev||'NÉV']:x.nev?[x.nev]:[]);else if(t==='crt')a.push('/c',fajl);else if(t!=='bin')a.push(fajl);
     return a;
   }
@@ -34,6 +35,7 @@ function emuParancs(e,x,K,fajl,o={}){
   if(k('Multichip'))a.push('--multichip','1');
   if(k('GameCard'))a.push('--gamecard','2',...t==='bin'?[]:['--gamecard-rom','roms/gamecard-ures.rom']);
   if(k('2dfx'))a.push('--2dfx','3');
+  if(x.upmc)a.push('--cart','roms/upm.rom');
   if(k('UPM'))a.push('--disk-card','--disk-rom','roms/hbf-UPM.rom','--disk','A:'+fajl,'--moncommands',o.szkript||'upm.txt');
   else if(x.dos)a.push('--cart','roms/vtdos12.rom','--disk-card','--disk-rom','1.2','--disk','A:'+fajl);
   else if(x.nev&&lemez)a.push('--disk-card','--disk','A:'+fajl,'--moncommands',o.szkript||'inditas.txt');

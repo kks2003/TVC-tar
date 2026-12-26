@@ -83,7 +83,7 @@ function webcim(p,x,K){
   // a tvc.homeserver.hu fájljait is címmel adjuk át: így pontosan a megadott gép és kártyák maradnak
   const hol=p.hol||(p.helyi?'../fajlok/'+x.zip:HELYBEN?'../jatekok/'+encodeURIComponent(x.zip):'https://tvc.homeserver.hu/dl.php?file='+encodeURIComponent(x.zip));
   const mit=kit(x)==='bin'?'':`&url=${encodeURIComponent(hol)}&n=${encodeURIComponent(x.zip)}`+(kit(x)==='cas'?'&start='+encodeURIComponent(x.f):'');
-  return (HELYBEN?TELJES?'emu/?teljes':'emu/':'https://kks2003.github.io/Ep128web/')+`#m=${p.hol&&x.dos?'tvc64p-22-vtdoscart':x.gep==='64k+'?'tvc64p-22':'tvc64-12'}&s=${s}&fx=${K.includes('2dfx')?1:0}`+mit;
+  return (HELYBEN?TELJES?'emu/?teljes':'emu/':'https://kks2003.github.io/Ep128web/')+`#m=${x.upmc?'tvc64p-12-upm':p.hol&&x.dos?'tvc64p-22-vtdoscart':x.gep==='64k+'?'tvc64p-22':'tvc64-12'}&s=${s}&fx=${K.includes('2dfx')?1:0}`+mit;
 }
 function parancs(e,p,x){
   if(e==='web')return decodeURIComponent(decodeURIComponent(weblink(p,x))).replace(/^[^#]*/,'');
@@ -302,12 +302,14 @@ const probagomb=(i,benne,nev='Kipróbálás')=>HELYBEN&&INDUL.test(benne||talalt
 async function kiprobal(b){
   const g=talalt[b.dataset.kiprobal],benne=b.dataset.benne||'',nev=benne||g.nev,emu=$('#kpemu').value,s=b.textContent;if(!g.forras)return;
   b.disabled=true;b.textContent='Indul…';
-  const r=await kuld('kiprobal?'+new URLSearchParams({emu,f:g.nev,benne,gep:$('#kpgep').value,bov:$('#kpbov').value,...TELJES?{teljes:1}:{}}),g.forras);
+  const r=await kuld('kiprobal?'+new URLSearchParams({emu,f:g.nev,benne,gep:$('#kpgep').value,bov:$('#kpbov').value,kart:$('#kpkart').value,...TELJES?{teljes:1}:{}}),g.forras);
   b.disabled=false;b.textContent=s;if(r.hiba)return uzen(r.hiba);
   if(r.zip)open(webcim({hol:'../kiprobal/'+r.zip},{...r.x,zip:r.zip},r.K));
+  const kart=r.x.dos||r.x.upmc?`${r.x.dos&&!r.cmd?'Ezen a lemezen nincs COMMAND.COM, a VT-DOS kérni fog egy rendszerlemezt. ':''}${r.x.upmc&&emu==='win'?'A * jelnél nyomj RETURN-t. ':''}Az A> után a program nevét írd be${r.com.length?', például: '+r.com.slice(0,6).join(', '):''}.`:'';
+  $('#kpuzen').textContent=kart;
   uzen(`Elindult az ${EMU[emu].n==='Ep128web'?'Ep128webben':'emulátorban ('+EMU[emu].n+')'}: ${nev}`);
 }
-function lelet(L){talalt=L;$('#kpbeall').hidden=!HELYBEN||!L.some(g=>INDUL.test(g.nev));
+function lelet(L){talalt=L;$('#kpuzen').textContent='';$('#kpbeall').hidden=!HELYBEN||!L.some(g=>INDUL.test(g.nev));
   $('#eredmeny').innerHTML=L.slice(0,12).map((g,i)=>{if(g.lemez)return lemezlelet(g,i);if(RENDSZER.test(g.nev))return `<div class="lelet"><div><strong>DOS-rendszerfájl, nem program</strong><br>${v(g.nev)}, ${meret(g.meret)}</div></div>`;const t=keres(g.crc),b=t&&t.x.t.length,l=nevek(g.crc);return `<div class="lelet"><div><strong class="${t||l?'van':'uj'}">${t?`Már megvan: ${v(t.p.c)}, ${v(t.x.n)}`:l?`Ismert a CRC-listádból: ${l}`:'Új, még nincs a gyűjteményben'}</strong><br>${v(g.nev)}, ${meret(g.meret)}, ${g.crc[0]==='$'?'':'TVC CRC '}${crcKi(g.crc)}${b?`<br>A(z) ${v(t.x.f)} lemezen ${v(t.f.nev)} néven szerepel.`:t&&t.x.f!==g.nev?`<br>A gyűjteményben ${v(t.x.f)} néven szerepel.`:''}${l&&!t?'<br>A gyűjteménybe még nincs felvéve.':t&&l?`<br>A CRC-listádban: ${l}.`:''}</div><span class="gombsor">${probagomb(i)}<button class="masod" ${t?`data-nyit="${t.p.id}"`:`data-uj="${i}"`}>${t?'Megnyitás':'Felvétel új programként'}</button></span></div>`}).join('')+(L.length>12?`<p>És még ${L.length-12} fájl a zipben.</p>`:'');
 }
 const lemezkep=(nev,b)=>{const L=/\.(dsk|img)$/i.test(nev)&&lemezFajlok(b);return L?{nev,meret:b.length,crc:'',lemez:L.map(f=>({nev:f.nev,meret:f.adat.length,crc:crcje(f.nev,f.adat)}))}:null};
@@ -342,6 +344,7 @@ function utak(){$('#utak').innerHTML=[['WinTVC','win'],['freeTVC','free'],['Ep12
   return `<div class="ut"><strong>${n}</strong><span>${v(hol)}</span><b class="${jo?'igen':'nem'}">${VAN.utak?(jo?'megvan':'nincs'):''}</b></div>`}).join('')}
 utak();if(HELYBEN)fetch('emulatorok').then(r=>r.json()).then(x=>{VAN=x;utak();
   $('#kpemu').innerHTML=['web','free','win'].filter(e=>e==='web'||VAN[e]).map(e=>`<option value="${e}">${EMU[e].n}</option>`).join('');const k=localStorage.getItem('tvctar.kpemu');if(k==='web'||VAN[k])$('#kpemu').value=k;
+  $('#kpkart').onchange=e=>{if(e.target.value==='VT-DOS')$('#kpgep').value='64k+'};
   $('#kpemu').onchange=e=>localStorage.setItem('tvctar.kpemu',e.target.value)});
 
 // --- nézetváltás

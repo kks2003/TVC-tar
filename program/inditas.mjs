@@ -133,7 +133,9 @@ async function elokeszit(x,K,f){
     o.nev=x.nev;o.szkript=path.join(mappa,'inditas-'+x.nev.replace(/\W/g,'_')+'.txt');
     await fs.writeFile(o.szkript,`keybuf "${'\\n'.repeat(20)}LOAD \\"${x.nev}\\"${'\\n'.repeat(16)}RUN\\n"\n`);
   }
-  if(K.includes('UPM')){
+  if(x.upmc){   // a cartridge a * után RETURN-re vár; az A> jelnél a fölösleges RETURN nem csinál semmit
+    o.szkript=path.join(mappa,'upm-inditas.txt');await fs.writeFile(o.szkript,`keybuf "${'\\n'.repeat(40)}"\n`);
+  }else if(K.includes('UPM')){
     const elso=(lemezFajlok(await fs.readFile(f))||[]).find(l=>/\.cas$/i.test(l.nev)),n=k=>'\\n'.repeat(k);
     if(!elso)throw Error('A lemezen nincs indítható program.');
     o.szkript=path.join(mappa,'upm-inditas.txt');
@@ -194,39 +196,50 @@ async function futtat(k,{exe,args}){
 }
 // A Szerkesztésben behúzott fájl kipróbálása felvétel nélkül. b: a fájl vagy zip, amit behúztak; q.f: benne az indítandó; q.benne: a lemez egyik
 // CAS-fájlja, ez a lemezről kimásolva indul, a mappája többi fájljával együtt, hogy a folytatását is megtalálja.
+// q.kart: 'UPM' vagy 'VT-DOS' cartridge, ez a lemezről a saját parancssorát indítja, ahol a COM-programok nevét kell beírni (LOAD ott nincs,
+// CAS-t nem indít). Üresen a lemezből derül ki: ha van rajta CAS, BASIC-ből indul a formájához való lemezkártyával, ha csak COM, cartridge-dzsal.
 // Az Ep128webnek a zipet adjuk vissza, a másik kettő itt indul. A másolatokat a következő indulás takarítja el.
 const KIPROBAL='.kiprobal';let hanyadik=0;
 export const PROBAZIP=new Map;
 export async function kiprobal(q,b){
   let L=b[0]===0x50&&b[1]===0x4B?kicsomagol(b):[{nev:q.f,adat:b}],f=q.f;
   const lemeze=n=>{const x=L.find(y=>y.nev===n);if(!x)throw Error('Nincs ilyen fájl: '+n);return x.adat};
-  let adat=lemeze(f),upm=false,dos=false;
+  const az=(q.kart==='UPM'?'Az ':'A ')+q.kart;
+  let adat=lemeze(f),upm=false,dos=false,upmc=false,com=[],cmd=true;
   if(/\.(dsk|img)$/i.test(f)){
     const D=lemezFajlok(adat);if(!D)throw Error('Ezt a lemezt nem tudom elolvasni.');
-    upm=!(adat[11]===0&&adat[12]===2);
-    if(q.benne){
+    upm=!(adat[11]===0&&adat[12]===2);const nevei=y=>y.nev.toUpperCase();com=D.filter(y=>/\.com$/i.test(y.nev)&&nevei(y)!=='COMMAND.COM').map(y=>y.nev.replace(/\.com$/i,''));
+    const segely=n=>/^(load|stat|pip|tpip|ed|submit|dump|copy|dcopy|format|filcomp|ddzt|asmz80)$/i.test(n);com.sort((a,b)=>segely(a)-segely(b));   // a példák között a rendszer segédprogramjai a végén
+    cmd=D.some(y=>nevei(y)==='COMMAND.COM');
+    if(q.kart){
+      if(q.benne)throw Error(`${az} parancssora CAS-fájlt nem indít. Ehhez a Cartridge legyen automatikus.`);
+      if(upm!==(q.kart==='UPM'))throw Error(`Ez ${upm?'UPM':'VT-DOS'}-formájú lemez, ${az.toLowerCase().replace(/upm|vt-dos/,q.kart)} cartridge nem olvassa.`);
+      upmc=upm;dos=!upm;
+    }else if(q.benne){
       const x=D.find(y=>y.nev===q.benne),m=q.benne.replace(/[^\\]*$/,'');if(!x)throw Error('Nincs ilyen fájl a lemezen: '+q.benne);
       L=D.filter(y=>y.nev.startsWith(m)&&!y.nev.slice(m.length).includes('\\')).map(y=>({nev:y.nev.slice(m.length),adat:Buffer.from(y.adat)}));
       f=q.benne.slice(m.length);adat=x.adat;upm=false;
-    }else if(!D.some(y=>/\.cas$/i.test(y.nev))){if(!D.some(y=>/\.com$/i.test(y.nev)))throw Error('A lemezen nincs indítható program.');dos=!upm}
-  }
-  const x={f,gep:q.gep==='64k+'||dos?'64k+':'64k',kell:[],jobb:[],...dos?{dos:1}:{},.../\.cas$/i.test(f)&&(adat[0x82]|adat[0x83]<<8)>42500?{nagy:1}:{}};
+    }else if(!D.some(y=>/\.cas$/i.test(y.nev))){if(!com.length)throw Error('A lemezen nincs indítható program.');dos=!upm;upmc=upm}
+  }else if(q.kart)throw Error(`${az} cartridge lemezről indít programot, ehhez a lemezképet húzd be.`);
+  const x={f,gep:q.gep==='64k+'||dos?'64k+':'64k',kell:[],jobb:[],...dos?{dos:1}:{},...upmc?{upmc:1}:{},.../\.cas$/i.test(f)&&(adat[0x82]|adat[0x83]<<8)>42500?{nagy:1}:{}};
   const K=[...['256k++','2dfx','GameCard','Multichip'].filter(k=>k===q.bov),...upm?['UPM']:[]];
   if(q.emu==='web'){
     if(NEMNYIT.web({...x,dos:0}))throw Error('Ezt a fájlt csak a WinTVC tudja betölteni.');
     PROBAZIP.clear();const zip=++hanyadik+'.zip';PROBAZIP.set(zip,csomag(L));
-    return {zip,x,K};
+    return {zip,x,K,com,cmd};
   }
   if(!Object.hasOwn(EXE,q.emu)||!allapot()[q.emu])throw Error('Ez az emulátor nincs meg ezen a gépen.');
   if(NEMNYIT[q.emu](x))throw Error('Ezt a fájlt csak a WinTVC tudja betölteni.');
   if(K.some(k=>HIBAS[q.emu].includes(k)))throw Error(`Ezt a bővítőt a WinTVC nem ismeri: ${q.bov}.`);
   if(q.emu==='free')await freeKesz();
+  const rom=path.join(path.dirname(EXE[q.emu]),...q.emu==='win'?['upm.crt']:['roms','upm.rom']);
+  if(upmc&&!existsSync(rom))throw Error('Nincs meg az UPM cartridge: '+rom);
   const mappa=path.join(await programok(),KIPROBAL,process.pid+'-'+ ++hanyadik);let f1='';
   for(const y of L){const c=path.resolve(mappa,biztos(y.nev));if(!c.startsWith(mappa+path.sep))continue;await fs.mkdir(path.dirname(c),{recursive:true});await fs.writeFile(c,y.adat);if(y.nev===f)f1=c}
   if(!f1)throw Error('Ezt a fájlnevet nem tudom kiírni: '+f);
   if(q.emu==='free'&&/\.wav$/i.test(f1))f1=await egybites(f1);
   await futtat(q,{exe:EXE[q.emu],args:emuParancs(q.emu,x,K,f1,await elokeszit(x,K,f1))});
-  return {};
+  return {x,com,cmd};
 }
 // --parancsok <fájl>: minden változat fájljait előkészíti, és kiírja az indítóparancsokat; ellenőrzéshez, indítás nélkül
 export async function osszes(){

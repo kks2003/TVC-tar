@@ -19,6 +19,8 @@ const verzio=fs.readdirSync(emu).filter(x=>/^freetvc-.*(windows|linux|macos)/i.t
 if(!verzio)throw Error('Nincs freeTVC a megadott mappában.');
 fs.cpSync(path.join(emu,verzio),free,{recursive:true});
 masol(path.join(emu,'hbf-UPM.rom'),path.join(free,'roms','hbf-UPM.rom'));
+// UPM cartridge: a 32 kB-os mentés első fele a cartridge, a teljes fájllal a freeTVC nem indul el
+for(const f of [path.join(win,'upm.crt'),path.join(free,'roms','upm.rom')])fs.writeFileSync(f,fs.readFileSync(path.join(emu,'upm.crt')).subarray(0,16384));
 fs.writeFileSync(path.join(free,'roms','gamecard-ures.rom'),Buffer.alloc(65536,255));   // l. terv/parancs.js
 // a freeTVC által letöltött ROM-okból az, ami a csomagjából hiányzik (Multichip, 256k++ betűkészlet és flash)
 const sajat=path.join(process.env.APPDATA||path.join(os.homedir(),'.local','share'),'freeTVC','roms');
