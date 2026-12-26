@@ -106,7 +106,8 @@ form h2{font-size:19px;font-weight:800;font-stretch:112%}form h3{font-size:16px;
 #nter{flex:1;min-height:0;position:relative;cursor:zoom-out}#nkepe{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .ikon{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;vertical-align:-4px;margin-right:7px}
 .ikonok{display:inline-flex;gap:5px;color:var(--keret2);flex:none}@media (prefers-color-scheme:dark){.ikonok{color:var(--halk)}}.ikonok .ikon{margin:0}.also{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:5px}.also .cimkek{margin:0}
-#kpbeall:not([hidden]){display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#kpuzen{flex:1 0 100%}#kpuzen:empty{display:none}#kpbeall label{display:flex;gap:6px;align-items:center}#kpbeall select{background:var(--lap);color:var(--ink);border:1px solid var(--vonal);border-radius:4px;padding:5px 8px}
+#kpbeall:not([hidden]){display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}td .mentnev{display:block;margin-top:6px;font-size:13px;color:var(--halk)}.mentnev span{display:flex;align-items:center;gap:4px}td .mentnev input{flex:1;min-width:9em}
+#kpuzen{flex:1 0 100%}#kpuzen:empty{display:none}#kpbeall label{display:flex;gap:6px;align-items:center}#kpbeall select{background:var(--lap);color:var(--ink);border:1px solid var(--vonal);border-radius:4px;padding:5px 8px}
 .lemez td .masod{min-height:0;padding:1px 9px;margin-left:10px;font-size:13px}.lemez tr:has(.uj) td .masod{color:#1c1400;border-color:#8a6d00}
 .nemcas{color:var(--halk);font-size:14px}
 /* a lemez még nem ismert programjai */

@@ -178,7 +178,7 @@ function urlaprajz(){
   ${mezo('Cím','c',U.c)}${mezo('Megjelenés éve (üres, ha nem ismert)','e',U.e)}<div class="mezo" id="v-mufaj"></div>
   <div class="mezo fel" id="v-keszito"></div>${mezo('Videó címe','y',U.y,'fel')}${mezo('Leírás','l',U.l,'szel','textarea')}${mezo('Nyelv','ny',U.ny)}${mezo('Eredeti gép, ha átirat','er',U.er)}
   <h3 class="szel">Változatok és fájlok</h3>
-  <div class="szel scroll"><table><thead><tr><th>Változat neve</th><th>Fájl</th><th>Méret</th><th>TVC CRC</th><th>Gép és bővítő</th><th></th></tr></thead><tbody>${U.v.map((x,i)=>`<tr><td><input data-vnev="${i}" aria-label="Változat neve" value="${v(x.n)}"></td><td>${ikon(kit(x))}${x.lehet&&x.lehet.length>1?`<select data-vfajl="${i}" aria-label="Indítandó fájl">${x.lehet.map((g,j)=>`<option value="${j}" ${g.nev===x.f?'selected':''}>${v(g.nev)}</option>`).join('')}</select>`:v(x.f||'nincs fájl')}${x.forras?' <span class="uj">új</span>':''}</td><td class="szam">${x.f?meret(x.meret):''}</td><td>${!x.f?'':x.t.length?'a fájljaié számít':crcKi(x.crc)}</td><td>${x.gep==='64k'&&!x.kell.length&&!x.jobb.length?'64k':cimkek(x)}</td><td class="muv"><label class="mell">Csere<input type="file" class="rejtett" data-vcsere="${i}"></label> <button type="button" class="mell" data-vtorol="${i}">Törlés</button></td></tr>${x.t.length?`<tr class="tartalom"><td colspan="6"><details><summary>A lemez tartalma: ${x.t.length} fájl</summary>${lemeztabla(x.t)}</details></td></tr>`:''}`).join('')||'<tr><td colspan="6">Még nincs fájl.</td></tr>'}</tbody></table></div>
+  <div class="szel scroll"><table><thead><tr><th>Változat neve</th><th>Fájl</th><th>Méret</th><th>TVC CRC</th><th>Gép és bővítő</th><th></th></tr></thead><tbody>${U.v.map((x,i)=>`<tr><td><input data-vnev="${i}" aria-label="Változat neve" value="${v(x.n)}"></td><td>${ikon(kit(x))}${x.lehet&&x.lehet.length>1?`<select data-vfajl="${i}" aria-label="Indítandó fájl">${x.lehet.map((g,j)=>`<option value="${j}" ${g.nev===x.f?'selected':''}>${v(g.nev)}</option>`).join('')}</select>`:v(x.f||'nincs fájl')}${x.forras?` <span class="uj">új</span><label class="mentnev">Mentés ezen a néven <span><input data-vment="${i}" value="${v(mentnev(x))}">${v(MENTKIT(x))}</span></label>`:''}</td><td class="szam">${x.f?meret(x.meret):''}</td><td>${!x.f?'':x.t.length?'a fájljaié számít':crcKi(x.crc)}</td><td>${x.gep==='64k'&&!x.kell.length&&!x.jobb.length?'64k':cimkek(x)}</td><td class="muv"><label class="mell">Csere<input type="file" class="rejtett" data-vcsere="${i}"></label> <button type="button" class="mell" data-vtorol="${i}">Törlés</button></td></tr>${x.t.length?`<tr class="tartalom"><td colspan="6"><details><summary>A lemez tartalma: ${x.t.length} fájl</summary>${lemeztabla(x.t)}</details></td></tr>`:''}`).join('')||'<tr><td colspan="6">Még nincs fájl.</td></tr>'}</tbody></table></div>
   <div class="szel gombsor"><label class="masod fajlgomb">Fájl hozzáadása<input type="file" id="ujfajl" class="rejtett" multiple></label><span class="halk">Ami nem zip, azt a program becsomagolja. Több fájlból álló programot egy zipben adj meg.</span></div>
   ${x?`<h3 class="szel">Mi kell hozzá?${U.v.length>1?` <select id="igval" aria-label="Melyik változathoz">${U.v.map((y,i)=>`<option value="${i}" ${i===U.sel?'selected':''}>${v(y.n)}</option>`).join('')}</select>`:''}</h3>
   <div class="szel igeny">${JELEK.slice(1).map((j,i)=>{const a=x.gep===j||x.kell.includes(j)?1:x.jobb.includes(j)?2:0;return `<label for="ig${i}">${NEVEK[j]||j}<select id="ig${i}" data-ig="${j}">${['nem kell','kell','kihasználja'].slice(0,i?3:2).map((s,n)=>`<option value="${n}" ${n===a?'selected':''}>${s}</option>`).join('')}</select></label>`}).join('')}
@@ -190,13 +190,15 @@ function urlaprajz(){
   valaszto($('#v-mufaj'),{javit:(r,u)=>atnevez('m',r,u),valt:V=>{U.m=V[0]||'';piszkos=true},id:'mufaj',cimke:'Műfaj',lista:MUFAJOK,ertek:U.m?[U.m]:[],mutat:s=>s.split('/').join(' / '),uj:'Új műfaj',tisztit:s=>s.split('/').map(x=>x.trim()).filter(Boolean).join('/'),helyorzo:'Kezdj gépelni'});
 }
 const valtoz=()=>{piszkos=true;urlaprajz()};
+// az új fájl neve kiterjesztés nélkül, a mentés előtt átírható; a zipnél a zipé, a benne lévőké marad
+const MENTKIT=x=>(/\.\w+$/.exec(x.forras.name)||[''])[0],mentnev=x=>x.ment??x.forras.name.slice(0,x.forras.name.length-MENTKIT(x).length);
 // a beolvasott fájlokból (beolvas) változat: zipnél a lemezkép vagy a zip nevét viselő CAS az indítandó, a többi választható
 const INDUL=/\.(cas|dsk|img|crt|bin|wav|ttp)$/i;
 function valtozatba(x,g){Object.assign(x,{f:g.nev,meret:g.meret,crc:g.crc,t:g.lemez||[]});delete x.nev;return x}
 function ujvaltozat(L,g,regi){
   const lehet=L.filter(y=>y.forras===g.forras&&INDUL.test(y.nev)),to=g.forras?g.forras.name.replace(/\.\w+$/,'').toLowerCase():'';
   const jo=INDUL.test(g.nev)&&g.kert?g:lehet.find(y=>/\.(dsk|img)$/i.test(y.nev))||lehet.find(y=>y.nev.split('/').pop().toLowerCase().startsWith(to+'.'))||lehet[0];if(!jo)return null;
-  return valtozatba({...(regi||{n:'',gep:'64k',kell:[],jobb:[]}),zip:g.forras?.name||'',forras:g.forras,lehet},jo);
+  return valtozatba({...(regi||{n:'',gep:'64k',kell:[],jobb:[]}),zip:g.forras?.name||'',forras:g.forras,ment:undefined,lehet},jo);
 }
 async function ujfajlok(F,csere){
   const L=await beolvas(F);let db=0;
@@ -210,10 +212,11 @@ function ujkepek(F){for(const f of F)if(/\.(gif|png|jpe?g|webp)$/i.test(f.name))
 async function mentes(){
   if(!HELYBEN)return uzen('Menteni az asztali TVC-tár programban lehet.');
   if(!U.c.trim())return uzen('A programnak kell cím.');if(!U.v.length)return uzen('Adj hozzá legalább egy fájlt.');
+  if(U.v.some(x=>x.forras&&(!mentnev(x).trim()||/[<>:"|?*\\/]/.test(mentnev(x)))))return uzen('A fájlnév nem lehet üres, és nem lehet benne: < > : " | ? * / \\');
   const b=$('#mentgomb');b.disabled=true;b.textContent='Mentés…';
-  const fel=async(fajta,f)=>{const r=await kuld(`feltoltes?fajta=${fajta}&nev=${encodeURIComponent(f.name)}`,f);if(r.hiba)throw Error(r.hiba);return r.nev};
+  const fel=async(fajta,f,nev=f.name)=>{const r=await kuld(`feltoltes?fajta=${fajta}&nev=${encodeURIComponent(nev)}`,f);if(r.hiba)throw Error(r.hiba);return r.nev};
   try{
-    for(const x of U.v)if(x.forras){x.zip=await fel('jatekok',x.forras);delete x.forras}
+    for(const x of U.v)if(x.forras){const nev=mentnev(x).trim()+MENTKIT(x);x.zip=await fel('jatekok',x.forras,nev);if(!/\.zip$/i.test(nev))x.f=nev;delete x.forras;delete x.ment}
     for(const k of U.p)if(k.forras){const n=await fel('kepek',k.forras),r=k.url;k.n=n.replace(/\.gif$/,'');delete k.forras;U.v.forEach(x=>{if(x.kepe===r)x.kepe=k.n})}
     for(const m of U.x)if(m.forras){m.ut=await fel('mellekletek',m.forras);delete m.forras}
     const nevek=U.p.map(k=>k.n),r=await kuld('mentes',{id:U.id,p:{c:U.c,e:U.e,k:U.k.join('; '),m:U.m,y:U.y,l:U.l,ny:U.ny,er:U.er,p:nevek,x:U.x.map(m=>[m.nev,m.ut]),
@@ -230,7 +233,7 @@ $('#ujprog').addEventListener('click',()=>{if(!elhagy())return;urlap({p:[],v:[]}
 $('#urlap').addEventListener('submit',e=>{e.preventDefault();mentes()});
 $('#urlap').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input:not([type=checkbox])'))e.preventDefault()});   // Enter ne mentsen félkész adatot
 $('#urlap').addEventListener('input',e=>{const t=e.target,d=t.dataset;
-  if(['c','e','y','l','ny','er'].includes(t.name))U[t.name]=t.value;else if(d.vnev)U.v[d.vnev].n=t.value;else if(d.xnev)U.x[d.xnev].nev=t.value;else if(t.id==='ignev')U.v[U.sel].nev=t.value;else return;piszkos=true});
+  if(['c','e','y','l','ny','er'].includes(t.name))U[t.name]=t.value;else if(d.vnev)U.v[d.vnev].n=t.value;else if(d.vment)U.v[d.vment].ment=t.value;else if(d.xnev)U.x[d.xnev].nev=t.value;else if(t.id==='ignev')U.v[U.sel].nev=t.value;else return;piszkos=true});
 $('#urlap').addEventListener('change',e=>{const t=e.target,d=t.dataset,x=U.v[U.sel],F=t.files?[...t.files]:[];
   if(t.id==='igval'){U.sel=+t.value;urlaprajz()}
   if(d.ig){if(d.ig==='64k+')x.gep=t.value==='1'?'64k+':'64k';else{x.kell=x.kell.filter(j=>j!==d.ig);x.jobb=x.jobb.filter(j=>j!==d.ig);if(t.value==='1')x.kell.push(d.ig);if(t.value==='2')x.jobb.push(d.ig)}const id=t.id;valtoz();$('#'+id).focus()}
