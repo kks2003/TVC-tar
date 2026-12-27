@@ -61,9 +61,9 @@ function programok(){
 
 // --- emulátorok: ki mit tud, és hogyan indul
 const EMU={
- win:{n:'WinTVC',fut:'Windows',nem:['256k++','2dfx']},
- free:{n:'freeTVC',fut:'Windows, Linux, macOS',nem:[]},
- web:{n:'Ep128web',fut:'Windows, Linux, macOS',nem:[]}};
+ win:{n:'WinTVC',nem:['256k++','2dfx']},
+ free:{n:'freeTVC',nem:[]},
+ web:{n:'Ep128web',nem:[]}};
 const HELYBEN=location.protocol==='tvctar:';   // az asztali programban
 // az Ep128web „Automatikus indítás” kapcsolója alapból be: a kiválasztott program magától induljon. Aki az emulátorban kikapcsolja, annál úgy marad.
 if(HELYBEN&&localStorage.getItem('ep128web.tvcAutorun')===null)localStorage.setItem('ep128web.tvcAutorun','1');
@@ -343,9 +343,20 @@ ej.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     urlap({c:((LISTA.get(g.crc)||[])[0]||{nev:n.replace(/\.[^.]+$/,'')}).nev.replace(/\s*\(\d+\/\d+\).*$/,''),p:[],v:[x]});$('#urlap').scrollIntoView()}});
 
 // --- emulátorok lap
-$('#tudas').innerHTML='<thead><tr><td></td>'+Object.values(EMU).map(e=>`<th>${e.n}</th>`).join('')+'</tr></thead><tbody><tr><th>Hol fut</th>'+Object.values(EMU).map(e=>`<td>${e.fut}</td>`).join('')+'</tr>'
-  +JELEK.map(j=>`<tr><th>${NEVEK[j]||j}</th>${Object.values(EMU).map(e=>e.nem.includes(j)?'<td class="nem">nem</td>':'<td class="igen">igen</td>').join('')}</tr>`).join('')
-  +'<tr><th>Indítás</th><td>külön ablakban</td><td>külön ablakban</td><td>a programon belül vagy böngészőben</td></tr></tbody>';
+// A TVC-tár (Electron 45) maga is Windows 10-et, macOS 13-at kér, ezért az emulátoroknál sem írunk régebbit. A freeTVC-é a leírásából való,
+// a böngészőké abból, mit használ az Ep128web (AudioWorklet, WebAssembly, a zipekhez deflate-raw kibontás).
+const KELL=[
+ ['Windows','10 vagy 11, 64 bites','10 vagy 11, 64 bites','10 vagy 11, 64 bites'],
+ ['macOS','','13 (Ventura) vagy újabb, Apple és Intel gépen is','13 (Ventura) vagy újabb, Apple és Intel gépen is'],
+ ['Linux','','64 bites; Ubuntu 24.04, Debian 13, Fedora 40 vagy újabb','64 bites, friss kiadás'],
+ ['Internet','nem kell, csak a frissítéshez','nem kell, csak a frissítéshez','Ajánlott: indításkor a legfrissebb változat töltődik le. Nélküle a legutóbb letöltött vagy a programhoz csomagolt indul.'],
+ ['Böngésző','nem kell','nem kell','A programban nem kell, be van építve. A weboldalához Chrome vagy Edge 103, Firefox 113, Safari 16.4 vagy újabb, és az első megnyitáshoz internet.'],
+ ['Videokártya','bármilyen; a képcsőhatáshoz OpenGL','OpenGL 3.3; nélküle egyszerűbb a kép','bármilyen; a képszűrőkhöz WebGL']];
+const sorok=(cim,L)=>`<tr class="csoport"><th colspan="4">${cim}</th></tr>`+L.join('');
+$('#tudas').innerHTML='<thead><tr><td></td>'+Object.values(EMU).map(e=>`<th>${e.n}</th>`).join('')+'</tr></thead><tbody>'
+  +sorok('Mi kell hozzá?',KELL.map(([n,...L])=>`<tr><th>${n}</th>${L.map(x=>x?`<td>${x}</td>`:'<td class="nem">nem fut</td>').join('')}</tr>`))
+  +sorok('Mit futtat?',JELEK.map(j=>`<tr><th>${NEVEK[j]||j}</th>${Object.values(EMU).map(e=>e.nem.includes(j)?'<td class="nem">nem</td>':'<td class="igen">igen</td>').join('')}</tr>`))
+  +'</tbody>';
 let UJEMU={};   // amit az „Új változat keresése” talált
 function utak(){$('#utak').innerHTML=[['WinTVC','win'],['freeTVC','free'],['Ep128web','']].map(([n,e])=>{
   const jo=!e||VAN[e],hol=!e?'A program része, a legfrissebb változat az internetről töltődik.':VAN.utak?(VAN[e]?VAN.utak[e]:e==='win'&&VAN.rendszer!=='win32'?'Csak Windowson fut.':'Nincs meg. Ide kell tenni: '+VAN.utak[e]):'Az asztali program mellett, az emulatorok mappában.';

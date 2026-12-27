@@ -86,7 +86,11 @@ Egy meglévő GameBase-ből a Szerkesztés lap „Újak átvétele a GameBase-b�
 
 | | WinTVC 1.4.2 | freeTVC 1.3.4 | Ep128web |
 |---|---|---|---|
-| Hol fut | Windows | Windows, Linux, macOS 13+ | bármelyik, böngészőmotorral |
+| Windows | 10, 11 (64 bites) | 10, 11 (64 bites) | 10, 11 (64 bites) |
+| macOS | – | 13+ | 13+ |
+| Linux | – | Ubuntu 24.04, Debian 13, Fedora 40 vagy újabb | friss, 64 bites |
+| Internet | csak a frissítéshez | csak a frissítéshez | ajánlott; nélküle a letöltött vagy csomagolt változat indul |
+| Böngésző | nem kell | nem kell | a programban beépített; a weboldalához Chrome/Edge 103+, Firefox 113+, Safari 16.4+ |
 | Nem futtatja | 256k++, 2dfx | – | – |
 
 A WinTVC és a freeTVC a program mellett, az `emulatorok/` mappában van, és onnan indul (macOS-en a `TVC-tar.app` mellett):
