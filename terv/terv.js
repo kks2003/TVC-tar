@@ -92,11 +92,12 @@ const teendo=(p,x)=>!x.f?'Ehhez a programhoz nincs fájl a gyűjteményben.':CSA
   :x.kell.includes('UPM')?'Az emulátor felsorolja a lemez programjait, ott válaszd ki, melyik induljon.'
   :kit(x)==='dsk'&&!HELYBEN?'Hogy lemezről magától induljon, az emulátor Gép menüjében a TVC lemez ráhúzásakor beállítás legyen LOAD "*".'
   :kit(x)==='bin'?'A kártya játékmenüjéhez kapcsold be az emulátor Bővítők lapján a GameCard valódi ROM-ját.':'';
-// Igazi TVC-n ennyi bájtnyi program fér a memóriába (a CAS 144 bájtos fejléce nem kerül oda). Az emulátorok nagyobbat is betölthetnek.
-const FER={'64k':42255,'64k+':42155};
+// Igazi TVC-n ennyi bájtnyi programot tud a LOAD betölteni: a 64 KB-ból lejön a 16 KB ROM, a rendszer 6639 bájtja és a BASIC 2 bájtja,
+// a 2.2-es BASIC-nél (64k+) még 100 a funkcióbillentyűké. A CAS 144 bájtos fejléce nem kerül a memóriába.
+const FER={'64k':42511,'64k+':42411};
 function tulnagy(f,meret,gep='64k'){const n=meret-0x90;if(!/\.cas$/i.test(f||'')||n<=FER['64k+'])return '';
-  const sz=x=>x.toLocaleString('hu'),m=n>FER['64k']?'64k':'64k+';
-  return m==='64k'||gep===m?`Igazi TVC-n nem fér el: ${sz(n)} bájt, legfeljebb ${sz(FER[gep]||FER['64k'])} lehet.`:`Igazi TVC-n csak a 64k-s gépen fér el, a 64k+-on nem: ${sz(n)} bájt, ott legfeljebb ${sz(FER['64k+'])} lehet.`}
+  const sz=x=>x.toLocaleString('hu'),h=n>FER['64k']&&gep!=='64k+'?'64k':'64k+';
+  return h==='64k'||gep==='64k+'?`Igazi TVC-n nem fér el: ${sz(n)} bájt, legfeljebb ${sz(FER[h])} lehet.`:`Igazi TVC-n csak 1.2-es BASIC-kel fér el, 2.2-essel nem: ${sz(n)} bájt, ott legfeljebb ${sz(FER[h])} lehet.`}
 const tulnagyki=(...a)=>{const t=tulnagy(...a);return t?`<p class="tulnagy">${t}</p>`:''};
 // TVC CRC csak CAS-fájlnak van; a többit a $-ral kezdődő CRC-32 azonosítja
 const crcKi=c=>c[0]==='$'?`<span class="nemcas">nem CAS, CRC-32: <code>${v(c.slice(1))}</code></span>`:`<code>${v(c)}</code>`;

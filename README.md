@@ -86,7 +86,7 @@ Egy meglévő GameBase-ből a Szerkesztés lap „Újak átvétele a GameBase-b�
 - **CRC-lista:** a `tvclista.txt` bejegyzései (`terv/crclista.js`). Ha a lista változik, így frissíthető: `node program/crclista.mjs <tvclista.txt>`
 - **Fájltípus:** ikon jelöli a dsk, cas, wav, crt és bin fájlokat.
 - **Választólisták:** a készítők és a műfaj gépelésre szűkülő listából választható (ékezet nélkül is), és ami hiányzik, ott helyben felvehető. A nevek javíthatók (F2 is); már létező névre javítva a kettő összeolvad. A frissen felvett név törölhető.
-- **Méretjelzés:** ha egy CAS programja (a 144 bájtos fejléc nélkül) nagyobb 42 255 bájtnál, illetve 64k+ gépen 42 155-nél, az adatlap, a szerkesztő és az új fájl vizsgálata kiírja, hogy igazi TVC-n nem fér el. Emulátorban ettől még elindítható.
+- **Méretjelzés:** ha egy CAS programja (a 144 bájtos fejléc nélkül) nagyobb 42 511 bájtnál (BASIC 1.2), illetve 42 411-nél (BASIC 2.2, 64k+), az adatlap, a szerkesztő és az új fájl vizsgálata kiírja, hogy igazi TVC-n nem fér el. Emulátorban ettől még elindítható.
 - **Képnagyító:** az adatlapon és a szerkesztőben a képre kattintva; lapozás a nyilakkal, bezárás Esc-kel.
 - **Rendezés:** a lista fejlécére kattintva, újabb kattintásra fordítva.
 
