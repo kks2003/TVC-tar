@@ -20,7 +20,7 @@ function atnevez(p,f){
   const q=structuredClone(p);for(const v of q.v)if(v[1])v[1]=f('jatekok/'+v[1]).slice(8);
   q.p=q.p.map(n=>f('kepek/'+kepfajl(n)).slice(6).replace(/\.gif$/,''));return q;
 }
-async function letolt(cim,ido){
+export async function letolt(cim,ido){
   const {net}=await import('electron');
   const r=await net.fetch(cim,{cache:'no-store',signal:AbortSignal.timeout(ido)}).catch(e=>{throw Error(/CERT/.test(e.message)?'a kiszolgáló tanúsítványa nem ellenőrizhető':e.name==='TimeoutError'?'letelt az idő':'nem érhető el')});
   if(!r.ok)throw Error(r.status===404?'nincs fent':'hibakód: '+r.status);

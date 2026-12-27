@@ -103,6 +103,8 @@ A mappát egy meglévő GameBase-telepítésből ez állítja össze (az eredeti
 node program/emulatorok.mjs "C:/GameBase/Videoton TV Computer (WinTVC)/Emu" kesz/TVC-tar-win32-x64
 ```
 
+**Frissítés:** az Emulátorok oldal „Új változat keresése” gombja a freeTVC-t a GitHubról (SHA-256 összeggel ellenőrizve), a WinTVC-t a szerzője oldaláról (gaia.atilia.eu, titkosítatlan, összeg nincs) hozza le. A beállítások és a mellé tett ROM-ok maradnak (`program/emufriss.mjs`).
+
 **Továbbadás:** az emulátorok szándékosan nincsenek a tárolóban. A freeTVC GPLv3-as, a licencével együtt továbbadható; a WinTVC leírásában nincs továbbadási engedély, ahhoz Grósz Attila hozzájárulása kell. A rendszer-ROM-ok a Videotoné.
 
 A parancsokat a `terv/parancs.js` rakja össze; a megjegyzései leírják, melyik kapcsoló miért kell. A `program/inditas.mjs` letölti a program zipjét a `programok/` mappába (Windowson a program mellé, mert a freeTVC nem nyit meg ékezetes útvonalat; máshol a felhasználói adatok közé), kibontja és indít. A `programok/` csak munkahely: a fél napja nem használt mappákat a program induláskor törli, kivéve, ha az emulátorból mentettek bele. A felület csak a program azonosítóját adja át, parancsot nem. A `TVC-tar --parancsok lista.json` minden változatot előkészít, és indítás nélkül kiírja a parancsokat.

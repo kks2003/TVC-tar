@@ -346,13 +346,20 @@ ej.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 $('#tudas').innerHTML='<thead><tr><td></td>'+Object.values(EMU).map(e=>`<th>${e.n}</th>`).join('')+'</tr></thead><tbody><tr><th>Hol fut</th>'+Object.values(EMU).map(e=>`<td>${e.fut}</td>`).join('')+'</tr>'
   +JELEK.map(j=>`<tr><th>${NEVEK[j]||j}</th>${Object.values(EMU).map(e=>e.nem.includes(j)?'<td class="nem">nem</td>':'<td class="igen">igen</td>').join('')}</tr>`).join('')
   +'<tr><th>Indítás</th><td>külön ablakban</td><td>külön ablakban</td><td>a programon belül vagy böngészőben</td></tr></tbody>';
+let UJEMU={};   // amit az „Új változat keresése” talált
 function utak(){$('#utak').innerHTML=[['WinTVC','win'],['freeTVC','free'],['Ep128web','']].map(([n,e])=>{
   const jo=!e||VAN[e],hol=!e?'A program része, a legfrissebb változat az internetről töltődik.':VAN.utak?(VAN[e]?VAN.utak[e]:e==='win'&&VAN.rendszer!=='win32'?'Csak Windowson fut.':'Nincs meg. Ide kell tenni: '+VAN.utak[e]):'Az asztali program mellett, az emulatorok mappában.';
-  return `<div class="ut"><strong>${n}</strong><span>${v(hol)}</span><b class="${jo?'igen':'nem'}">${VAN.utak?(jo?'megvan':'nincs'):''}</b></div>`}).join('')}
+  const u=UJEMU[e],uj=u&&(u.van?`<button class="masod" data-emufriss="${e}">Frissítés: ${v(u.uj)}</button>${e==='win'?'<small>A szerző oldaláról (gaia.atilia.eu), titkosítatlan kapcsolaton.</small>':''}`:`<small>${u.hiba?'Nem sikerült megnézni: '+v(u.hiba)+'.':'Ez a legújabb.'}</small>`);
+  return `<div class="ut"><strong>${n} ${v(VAN.valtozat?.[e]||'')}</strong><span>${v(hol)}${uj?`<span class="ujemu">${uj}</span>`:''}</span><b class="${jo?'igen':'nem'}">${VAN.utak?(jo?'megvan':'nincs'):''}</b></div>`}).join('')}
 utak();if(HELYBEN)fetch('emulatorok').then(r=>r.json()).then(x=>{VAN=x;utak();$('#verzio').textContent='TVC-tár '+x.verzio;
   $('#kpemu').innerHTML=['web','free','win'].filter(e=>e==='web'||VAN[e]).map(e=>`<option value="${e}">${EMU[e].n}</option>`).join('');const k=localStorage.getItem('tvctar.kpemu');if(k==='web'||VAN[k])$('#kpemu').value=k;
+  $('#emukeres').hidden=!VAN.win&&!VAN.free;
   $('#kpkart').onchange=e=>{if(e.target.value==='VT-DOS')$('#kpgep').value='64k+'};
   $('#kpemu').onchange=e=>localStorage.setItem('tvctar.kpemu',e.target.value)});
+
+$('#emukeres').addEventListener('click',async()=>{const b=$('#emukeres'),s=b.textContent;b.disabled=true;b.textContent='Keresés…';const r=await kuld('emufriss/megnez',{});b.disabled=false;b.textContent=s;if(r.hiba)return uzen(r.hiba);UJEMU=r;utak()});
+$('#utak').addEventListener('click',async e=>{const b=e.target.closest('[data-emufriss]');if(!b)return;const emu=b.dataset.emufriss;$$('[data-emufriss]').forEach(x=>x.disabled=true);$('#emukeres').disabled=true;b.textContent='Letöltés…';
+  const r=await kuld('emufriss/atvesz',{emu});$('#emukeres').disabled=false;if(!r.hiba){VAN.valtozat[emu]=r.verzio;UJEMU[emu]={}}utak();uzen(r.hiba||`${EMU[emu].n}: frissítve erre: ${r.verzio}`)});
 
 // --- nézetváltás
 const nezet=()=>['lista','szerkeszto','emulatorok'].find(n=>'#'+n===location.hash)||'lista';

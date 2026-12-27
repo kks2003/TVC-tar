@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {CSOMAG,PROBAZIP,UPLOAD,allapot,indit,kiprobal,melleklet,osszes,takarit,zipje} from './inditas.mjs';
 import * as KAT from './katalogus.mjs';
 import * as NET from './net.mjs';
+import * as EMUFRISS from './emufriss.mjs';
 
 const ITT=path.dirname(path.dirname(fileURLToPath(import.meta.url))),CIM='tvctar://app/';
 const EMU='https://kks2003.github.io/Ep128web/';
@@ -40,6 +41,7 @@ const IRO=Object.fromEntries(Object.entries(MENT).map(([n,f])=>[n,sorban(muvelet
 IRO.feltoltes=muvelet(async k=>{const q=new URL(k.url).searchParams,b=Buffer.from(await k.arrayBuffer());if(!b.length||b.length>2**27)throw Error('A fájl üres vagy túl nagy.');return {nev:await KAT.felvesz(q.get('fajta'),q.get('nev')||'',b)}});
 IRO.kiprobal=muvelet(async k=>{const b=Buffer.from(await k.arrayBuffer());if(!b.length||b.length>2**27)throw Error('A fájl üres vagy túl nagy.');return kiprobal(Object.fromEntries(new URL(k.url).searchParams),b)});
 IRO.frissites=sorban(muvelet(frissit));
+IRO['emufriss/megnez']=sorban(muvelet(EMUFRISS.megnez));IRO['emufriss/atvesz']=sorban(muvelet(async k=>EMUFRISS.frissit((await k.json()).emu)));
 IRO['net/megnez']=sorban(muvelet(NET.megnez));IRO['net/atvesz']=sorban(muvelet(NET.atvesz));
 IRO['net/kiad']=sorban(muvelet(async()=>{const o=await NET.kiad(UPLOAD);shell.showItemInFolder(o.fajl);return o}));
 const MELLEKLET=muvelet(async k=>{const {id,i}=await k.json(),h=await shell.openPath(melleklet(id,i));if(h)throw Error(h)});
@@ -132,7 +134,7 @@ else{
   app.whenReady().then(async()=>{
     if(process.platform!=='darwin')Menu.setApplicationMenu(null);
     protocol.handle('tvctar',k=>{const u=new URL(k.url),ut=decodeURIComponent(u.pathname).slice(1);
-      return u.host!=='app'?NINCS.clone():ut==='emulatorok'?json(allapot()):ut==='net/allas'?json(NET.allas):ut==='indit'?inditas(k):Object.hasOwn(IRO,ut)?IRO[ut](k):ut==='melleklet'?MELLEKLET(k):ut.startsWith('emu/')?emulator(ut.slice(4)+u.search):helyi(ut)});
+      return u.host!=='app'?NINCS.clone():ut==='emulatorok'?EMUFRISS.valtozatok().catch(()=>({})).then(valtozat=>json({...allapot(),valtozat})):ut==='net/allas'?json(NET.allas):ut==='indit'?inditas(k):Object.hasOwn(IRO,ut)?IRO[ut](k):ut==='melleklet'?MELLEKLET(k):ut.startsWith('emu/')?emulator(ut.slice(4)+u.search):helyi(ut)});
     // --gyujtemeny <GameBase mappa>: az új programok átvétele ablak nélkül
     const gb=process.argv.indexOf('--gyujtemeny');
     if(gb>0)try{const o=await KAT.atvesz(process.argv[gb+1]);console.log(JSON.stringify(o,null,1));return app.exit(0)}catch(e){console.log('HIBA:',e.message);return app.exit(1)}

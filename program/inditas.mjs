@@ -20,13 +20,16 @@ export const UPLOAD=path.join(ADAT,'upload');
 // a saját gyűjtemény (program/katalogus.mjs); amíg nincs, a csomagolt, annak híján a terv/ mintái látszanak
 nyit(path.join(ADAT,'gyujtemeny'),ADAT===CSOMAG?'':path.join(CSOMAG,'gyujtemeny'));
 const {emuParancs,lemezFajlok,lemezreIr,NEMNYIT}=vm.runInNewContext(['lemez','parancs'].map(n=>readFileSync(path.join(ITT,'terv',n+'.js'),'utf8')).join('\n')+';({emuParancs,lemezFajlok,lemezreIr,NEMNYIT})');
-const EXE={win:path.join(CSOMAG,'emulatorok','wintvc','WinTVCx64.exe'),free:path.join(ADAT,'emulatorok','freetvc',process.platform==='win32'?'freetvc.exe':'freetvc')};
+export const EXE={win:path.join(CSOMAG,'emulatorok','wintvc','WinTVCx64.exe'),free:path.join(ADAT,'emulatorok','freetvc',process.platform==='win32'?'freetvc.exe':'freetvc')};
 // A freeTVC a saját mappájába menti a beállításait, ezért írásvédett csomagból az első indításkor (és új változat után) kimásoljuk.
 const FREECSOMAG=path.join(CSOMAG,'emulatorok','freetvc');
-async function freeKesz(){
+export async function freeKesz(){
   if(ADAT===CSOMAG)return;
   const ide=path.dirname(EXE.free),jel=path.join(ide,'.valtozat'),s=await fs.stat(path.join(FREECSOMAG,'freetvc')),most=app.getVersion()+' '+s.size;
   if(await fs.readFile(jel,'utf8').catch(()=>'')===most)return;
+  // amit közben az internetről frissítettek (program/emufriss.mjs), azt a program új változata ne cserélje régebbire
+  const verzio=async m=>/^## (\d[\d.]*)/m.exec(await fs.readFile(path.join(m,'CHANGELOG.md'),'utf8').catch(()=>''))?.[1]||'';
+  if(existsSync(EXE.free)&&(await verzio(ide)).localeCompare(await verzio(FREECSOMAG),'en',{numeric:true})>0)return fs.writeFile(jel,most);
   for(const d of await fs.readdir(FREECSOMAG,{recursive:true,withFileTypes:true})){
     if(!d.isFile())continue;
     const be=path.join(d.parentPath,d.name),ki=path.join(ide,path.relative(FREECSOMAG,be));
