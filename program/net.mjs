@@ -6,6 +6,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {jellemzok} from './gyujtemeny.mjs';
 import * as KAT from './katalogus.mjs';
+import {alair,alairt,osszeg} from './alairas.mjs';
+import {kicsomagol} from './zip.mjs';
 
 export const CIM='https://tvc.homeserver.hu/';
 const HELYE={jatekok:'html/gamezip/',kepek:'html/gamepic/'},FORMA=1,HATAR=2**27;
@@ -25,16 +27,20 @@ export async function letolt(cim,ido){
   const r=await net.fetch(cim,{cache:'no-store',signal:AbortSignal.timeout(ido)}).catch(e=>{throw Error(/CERT/.test(e.message)?'a kiszolgáló tanúsítványa nem ellenőrizhető':e.name==='TimeoutError'?'letelt az idő':'nem érhető el')});
   if(!r.ok)throw Error(r.status===404?'nincs fent':'hibakód: '+r.status);
   if(+r.headers.get('content-length')>HATAR)throw Error('túl nagy');
-  return Buffer.from(await r.arrayBuffer());
+  const b=Buffer.from(await r.arrayBuffer());if(b.length>HATAR)throw Error('túl nagy');
+  return b;
 }
 // a letöltött adatbázist nem vesszük készpénznek: csak a várt alakú adat és fájlnév mehet tovább
 export function ellenoriz(D){
   if(D?.forma>FORMA)throw Error('Az internetes adatbázishoz újabb TVC-tár kell.');
+  if(typeof D?.kelt!=='string'||D.wintvc&&!(/^\d+(\.\d+)+$/.test(D.wintvc.verzio)&&/^[0-9a-f]{64}$/.test(D.wintvc.osszeg)))throw Error('Az internetes adatbázis hibás.');
   if(D?.forma!==FORMA||!Array.isArray(D.programok)||!D.programok.length||typeof D.lemezek!=='object'||!D.lemezek||!Object.values(D.lemezek).every(x=>typeof x==='string'))throw Error('Az internetes adatbázis hibás.');
   const sz=x=>typeof x==='string',id=new Set;
   for(const p of D.programok){
     const jo=p&&sz(p.id)&&/^[a-z0-9][\w.-]*$/i.test(p.id)&&!id.has(p.id)&&[p.c,p.k,p.m,p.l].every(sz)&&p.c&&Number.isInteger(p.e)&&(!p.y||/^https?:\/\/\S+$/.test(p.y))&&[p.y,p.ny,p.er].every(x=>x===undefined||sz(x))
-      &&Array.isArray(p.p)&&p.p.every(sz)&&Array.isArray(p.v)&&p.v.length&&p.v.every(v=>Array.isArray(v)&&[v[0],v[1],v[2],v[4],v[5]].every(sz)&&Number.isInteger(v[3])&&[v[6]||[],v[7]||[]].every(L=>Array.isArray(L)&&L.every(sz))&&(v[8]===undefined||v[8]&&typeof v[8]==='object'))
+      &&Array.isArray(p.p)&&p.p.every(sz)&&Array.isArray(p.v)&&p.v.length&&p.v.every(v=>Array.isArray(v)&&[v[0],v[1],v[2],v[4],v[5]].every(sz)&&Number.isInteger(v[3])&&[v[6]||[],v[7]||[]].every(L=>Array.isArray(L)&&L.every(sz))&&(v[8]===undefined||v[8]&&typeof v[8]==='object')
+        &&/^\$?[0-9a-f]*$/i.test(v[4])&&/^64k\+?$/.test(v[5])&&[...v[6]||[],...v[7]||[]].every(k=>KAT.BOVITOK.includes(k))&&!/[\x00-\x1f]|(^|[\\/])\.\.([\\/]|$)|^[\\/]|:/.test(v[2])
+        &&Object.entries(v[8]||{}).every(([k,x])=>k==='nev'?sz(x)&&/^[^"\\\x00-\x1f\x7f]{1,40}$/.test(x):['kep','ga','dos','nagy','fekete'].includes(k)&&Number.isInteger(x)))
       &&fajllista(p).every(f=>{const [fajta,...n]=f.split('/');return n.length===1&&!/[\\:*?"<>|\x00-\x1f]|^\./.test(n[0])&&KAT.TIPUSOK[fajta].test(n[0])});
     if(!jo)throw Error('Az internetes adatbázis hibás ennél a programnál: '+(p?.c||p?.id||'?'));
     id.add(p.id);delete p.x;
@@ -45,9 +51,13 @@ export const allas={kesz:0,ossz:0};
 let D0=null;
 async function adatbazis(){
   const b=await letolt(CIM+'tvctar/katalogus.json',60000).catch(e=>{throw Error('Az internetes adatbázis: '+e.message+'.')});
-  let D;try{D=JSON.parse(b.toString('utf8'))}catch{throw Error('Az internetes adatbázis hibás.')}
-  return ellenoriz(D);
+  const D=ellenoriz(alairt(b));
+  // egy régi, de érvényesen aláírt kiadással se lehessen visszaállítani a már kijavítottat
+  if(D.kelt<((await KAT.alapotOlvas()).kelt||''))throw Error('Az internetes adatbázis régebbi annál, amit már átvettél. Nem fogadom el.');
+  return D;
 }
+// az átnézett WinTVC adatai az aláírt adatbázisból; a zipje a katalogus.json mellett van
+export async function wintvc(){const w=(await adatbazis()).wintvc;return w&&{verzio:w.verzio,osszeg:w.osszeg,cim:CIM+'tvctar/WinTVC'+w.verzio+'.zip'}}
 // Mi változna? Nem ír semmit. Egy tétel: s a kiadott program, o a mostani (újnál nincs), mezok amit átvesz, kell a letöltendő fájlok.
 export async function tervez(D){
   const A=await KAT.alapotOlvas(),atirt=A.atirt||{},alap=new Map(A.programok.map(p=>[p.id,p])),K=KAT.programok(),L=KAT.lemezek(),sajat=new Map(K.map(p=>[p.id,p]));
@@ -77,13 +87,13 @@ const nev=L=>L.map(p=>p.c).sort((a,b)=>a.localeCompare(b,'hu'));
 const osszegez=O=>({uj:nev(O.tetel.filter(t=>!t.o).map(t=>t.s)),modosult:nev(O.tetel.filter(t=>t.o).map(t=>t.s)),megtartva:nev(O.megtartva),fajl:O.fajlok.length});
 export async function megnez(){
   D0=await adatbazis();const O=await tervez(D0);
-  if(!O.tetel.length)await KAT.alapotIr({programok:D0.programok,lemezek:D0.lemezek,atirt:O.atirt});   // naprakész: innentől ehhez hasonlítunk
+  if(!O.tetel.length)await KAT.alapotIr({programok:D0.programok,lemezek:D0.lemezek,atirt:O.atirt,kelt:D0.kelt});   // naprakész: innentől ehhez hasonlítunk
   return osszegez(O);
 }
 export async function atvesz(){
   if(!D0)throw Error('Előbb nézd meg, van-e frissítés.');
   const D=D0,O=await tervez(D),B=new Map,hiba=new Map,sor=O.fajlok.slice();allas.kesz=0;allas.ossz=sor.length;
-  await Promise.all(Array.from({length:4},async()=>{for(let f;f=sor.shift();allas.kesz++)try{const [fajta,n]=f.split('/');B.set(f,await letolt(CIM+HELYE[fajta]+encodeURIComponent(n),120000))}catch(e){hiba.set(f,e.message)}}));
+  await Promise.all(Array.from({length:4},async()=>{for(let f;f=sor.shift();allas.kesz++)try{const [fajta,n]=f.split('/');const b=await letolt(CIM+HELYE[fajta]+encodeURIComponent(n),120000);if(osszeg(b)!==D.osszegek?.[f])throw Error('nem az a fájl, amit az adatbázis készítője feltöltött');B.set(f,b)}catch(e){hiba.set(f,e.message)}}));
   // a letöltött zipben ott kell lennie az indítandó fájlnak
   for(const t of O.tetel)for(const v of t.s.v){const f='jatekok/'+v[1];if(t.kell.includes(f)&&B.has(f)&&v[2])await jellemzok(v[1],B.get(f),v[2]).catch(e=>hiba.set(f,e.message))}
   const jo=O.tetel.filter(t=>!t.kell.some(f=>hiba.has(f))),rossz=O.tetel.filter(t=>!jo.includes(t)),regi=new Map(O.A.programok.map(p=>[p.id,p])),kimarad=new Set(rossz.map(t=>t.s.id));
@@ -91,15 +101,28 @@ export async function atvesz(){
     // ami kimaradt, az az előző kiadás szerint marad számon tartva, így legközelebb újra sorra kerül
     const programok=D.programok.flatMap(p=>kimarad.has(p.id)?regi.get(p.id)||[]:p),lemezek={...D.lemezek};
     for(const p of programok)if(kimarad.has(p.id))for(const v of p.v){const k=v[1]+'|'+v[2];if(O.A.lemezek[k])lemezek[k]=O.A.lemezek[k];else delete lemezek[k]}
-    await KAT.frissul(jo,B,D.lemezek,{programok,lemezek,atirt:O.atirt},atnevez,fajllista);
+    await KAT.frissul(jo,B,D.lemezek,{programok,lemezek,atirt:O.atirt,kelt:D.kelt},atnevez,fajllista);
   }
   if(!rossz.length)D0=null;
   return {...osszegez({...O,tetel:jo}),kimaradt:nev(rossz.map(t=>t.s)),hibak:[...hiba].slice(0,20).map(([f,e])=>HELYE[f.split('/')[0]]+f.split('/')[1]+': '+e)};
 }
-// A feltöltendő katalogus.json elkészítése az upload mappába. Mást nem csinál, a kint lévőt sem nézi.
-export async function kiad(mappa){
-  const programok=structuredClone(KAT.programok()).map(({helyi,x,...p})=>p).sort((a,b)=>a.id<b.id?-1:1),{programok:P,...tobbi}=ellenoriz({forma:FORMA,kelt:new Date().toISOString().slice(0,10),lemezek:KAT.lemezek(),programok});
+// Az upload mappa tartalmának elkészítése: a katalogus.json aláírva (alairas.mjs), benne minden zip és kép összege, és mellette
+// a kipróbált WinTVC, ha oda tették (WinTVC<verzió>.zip). Mást nem csinál, a kint lévőt sem nézi.
+export async function kiad(mappa,kulcs){
+  const programok=structuredClone(KAT.programok()).map(({helyi,x,...p})=>p).sort((a,b)=>a.id<b.id?-1:1),osszegek={},hianyzik=[];
+  const {programok:P,...tobbi}=ellenoriz({forma:FORMA,kelt:new Date().toISOString(),lemezek:KAT.lemezek(),programok});
+  for(const f of [...new Set(P.flatMap(fajllista))].sort()){const [fajta,n]=f.split('/');try{osszegek[f]=osszeg(await fs.readFile(KAT.hol(fajta,n)))}catch{hianyzik.push(n)}}
   const fajl=path.join(mappa,'katalogus.json');await fs.mkdir(mappa,{recursive:true});
-  await fs.writeFile(fajl+'.uj',JSON.stringify(tobbi).slice(0,-1)+',"programok":[\n'+P.map(p=>JSON.stringify(p)).join(',\n')+'\n]}\n');await fs.rename(fajl+'.uj',fajl);
-  return {fajl,program:P.length};
+  let wintvc=await fs.readFile(fajl).then(b=>alairt(b).wintvc).catch(()=>undefined);   // új zip nélkül marad az előző
+  const zip=(await fs.readdir(mappa)).filter(n=>WINZIP.test(n)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).pop();
+  if(zip){
+    const verzio=WINZIP.exec(zip)[1],b=await fs.readFile(path.join(mappa,zip)),exe=kicsomagol(b).find(x=>x.nev==='WinTVCx64.exe');
+    if(!exe||exeverzio(exe.adat)!==verzio)throw Error(`A ${zip} fájlban nem ${verzio} változatú WinTVCx64.exe van.`);
+    wintvc={verzio,osszeg:osszeg(b)};
+  }
+  const json=JSON.stringify({...tobbi,...wintvc?{wintvc}:{},osszegek}).slice(0,-1)+',"programok":[\n'+P.map(p=>JSON.stringify(p)).join(',\n')+'\n]}\n';
+  await fs.writeFile(fajl+'.uj',alair(json,kulcs));await fs.rename(fajl+'.uj',fajl);
+  return {fajl,program:P.length,wintvc:wintvc?.verzio||'',hianyzik};
 }
+const WINZIP=/^WinTVC(\d+(?:\.\d+)+)\.zip$/;
+export const exeverzio=b=>/v(\d+(?:\.\d+)+)\0/.exec(b.toString('utf16le'))?.[1]||'';   // „Emulátor v1.4.2” a WinTVC névjegyében

@@ -65,12 +65,8 @@ const EMU={
  free:{n:'freeTVC',nem:[]},
  web:{n:'Ep128web',nem:[]}};
 const HELYBEN=location.protocol==='tvctar:';   // az asztali programban
-// az Ep128web „Automatikus indítás” kapcsolója alapból be: a kiválasztott program magától induljon. Aki az emulátorban kikapcsolja, annál úgy marad.
-if(HELYBEN&&localStorage.getItem('ep128web.tvcAutorun')===null)localStorage.setItem('ep128web.tvcAutorun','1');
 const CSAKWIN=HELYBEN&&!/Windows/.test(navigator.userAgent);   // Linuxon és macOS-en nincs WinTVC
 const tudja=(e,x)=>!!x.f&&!(e==='win'&&CSAKWIN)&&!NEMNYIT[e](x)&&!x.kell.some(k=>EMU[e].nem.includes(k));
-// a program saját emulátora a lemezt LOAD "*"-gal indítsa, amíg a Gép menüben mást nem választanak
-if(HELYBEN&&!localStorage.getItem('ep128web.tvcDiskAction'))localStorage.setItem('ep128web.tvcDiskAction','load');
 // a választható bővítők közül az adott emulátorban indulók; alapból mind bent van
 const KI=new Set;
 let TELJES=HELYBEN&&localStorage.getItem('tvctar.teljes')==='1';   // az emulátorok teljes képernyőn induljanak
@@ -85,7 +81,7 @@ function webcim(p,x,K){
   // a tvc.homeserver.hu fájljait is címmel adjuk át: így pontosan a megadott gép és kártyák maradnak
   const hol=p.hol||(p.helyi?'../fajlok/'+x.zip:HELYBEN?'../jatekok/'+encodeURIComponent(x.zip):'https://tvc.homeserver.hu/dl.php?file='+encodeURIComponent(x.zip));
   const mit=kit(x)==='bin'?'':`&url=${encodeURIComponent(hol)}&n=${encodeURIComponent(x.zip)}`+(kit(x)==='cas'?'&start='+encodeURIComponent(x.f):'');
-  return (HELYBEN?TELJES?'emu/?teljes':'emu/':'https://kks2003.github.io/Ep128web/')+`#m=${x.upmc?'tvc64p-12-upm':p.hol&&x.dos?'tvc64p-22-vtdoscart':x.gep==='64k+'?'tvc64p-22':'tvc64-12'}&s=${s}&fx=${K.includes('2dfx')?1:0}`+mit;
+  return (HELYBEN?'tvctar://app/emu/'+(TELJES?'?teljes':''):'https://kks2003.github.io/Ep128web/')+`#m=${x.upmc?'tvc64p-12-upm':p.hol&&x.dos?'tvc64p-22-vtdoscart':x.gep==='64k+'?'tvc64p-22':'tvc64-12'}&s=${s}&fx=${K.includes('2dfx')?1:0}`+mit;
 }
 function parancs(e,p,x){
   if(e==='web')return decodeURIComponent(decodeURIComponent(weblink(p,x))).replace(/^[^#]*/,'');
@@ -97,7 +93,7 @@ const teendo=(p,x)=>!x.f?'Ehhez a programhoz nincs fájl a gyűjteményben.':CSA
   :kit(x)==='dsk'&&!HELYBEN?'Hogy lemezről magától induljon, az emulátor Gép menüjében a TVC lemez ráhúzásakor beállítás legyen LOAD "*".'
   :kit(x)==='bin'?'A kártya játékmenüjéhez kapcsold be az emulátor Bővítők lapján a GameCard valódi ROM-ját.':'';
 // TVC CRC csak CAS-fájlnak van; a többit a $-ral kezdődő CRC-32 azonosítja
-const crcKi=c=>c[0]==='$'?`<span class="nemcas">nem CAS, CRC-32: <code>${c.slice(1)}</code></span>`:`<code>${c}</code>`;
+const crcKi=c=>c[0]==='$'?`<span class="nemcas">nem CAS, CRC-32: <code>${v(c.slice(1))}</code></span>`:`<code>${v(c)}</code>`;
 const lemeztabla=(L,o='')=>`<div class="lemez"><table><thead><tr><th>Fájl</th><th>Méret</th><th>TVC CRC</th>${o?'<th></th>':''}</tr></thead><tbody>${L.map(f=>`<tr><td>${v(f.nev)}</td><td class="szam">${f.meret.toLocaleString('hu')} B</td><td>${crcKi(f.crc)}</td>${o?`<td>${o(f)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
 // --- jobb oldal: kép, leírás, videó
 function kepresz(){const p=P0(A.id);
@@ -105,7 +101,7 @@ function kepresz(){const p=P0(A.id);
   ${p.p.length>1?`<div class="kicsik">${p.p.map((n,i)=>`<button data-kep="${i}" aria-pressed="${i===A.kep}" aria-label="${i+1}. kép"><img src="${kepcim(n)}" alt=""></button>`).join('')}</div>`:''}`}
 // A videó a böngészőben nyílik meg: a YouTube csak bejelentkezve játszik le, beágyazva ezért nem menne.
 const videoid=u=>(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/.exec(u||'')||[])[1];
-function video(p){const id=videoid(p.y);return p.y?`<a class="film" target="_blank" rel="noopener" href="${v(p.y)}">${id?`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" onerror="this.remove()">`:''}<span>Videó a böngészőben</span></a>`:''}
+function video(p){const id=videoid(p.y);return p.y?`<a class="film" target="_blank" rel="noopener" href="${v(p.y)}">${id?`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="">`:''}<span>Videó a böngészőben</span></a>`:''}
 // mellékletek (kazettaborító, leírás…): a képek a nagyítóban, a többi a gép saját programjában nyílik meg
 const KEPMELL=/\.(jpe?g|png|gif)$/i,kepmell=p=>HELYBEN?(p.x||[]).filter(m=>Array.isArray(m)&&!/^https?:/.test(m[1])&&KEPMELL.test(m[1])):[];
 const mellcim=m=>'mellekletek/'+encodeURIComponent(m[1]);
@@ -163,7 +159,8 @@ $('#reszlet').addEventListener('click',e=>{const k=e.target.closest('[data-kep]'
 $('#reszlet').addEventListener('change',e=>{if(e.target.id==='teljes'){TELJES=e.target.checked;localStorage.setItem('tvctar.teljes',TELJES?'1':'');alul();$('#teljes').focus()}if(e.target.name==='val'){A.val=+e.target.value;const k=P0(A.id).v[A.val].kep;if(k!=null){A.kep=k;kepresz()}alul();$(`[name=val][value="${A.val}"]`).focus()}if(e.target.name==='bov'){const p=P0(A.id),k=p.id+'|'+p.v[A.val].n+'|'+e.target.value;e.target.checked?KI.delete(k):KI.add(k);alul();$(`[name=bov][value="${e.target.value}"]`).focus()}if(e.target.id==='emu'){A.kedvenc=e.target.value;alul();$('#emu').focus()}});
 
 // --- szerkesztő: U a szerkesztett program munkapéldánya, a mentésig csak itt változik
-const kuld=(ut,o)=>fetch(ut,{method:'POST',body:o instanceof Blob?o:JSON.stringify(o)}).then(r=>r.json()).catch(e=>({hiba:e.message}));
+document.addEventListener('error',e=>{if(e.target.closest?.('.film')&&e.target.tagName==='IMG')e.target.remove()},true);   // videókép net nélkül
+const kuld=(ut,o)=>fetch(ut,{method:'POST',headers:{'x-tvctar':'1'},body:o instanceof Blob?o:JSON.stringify(o)}).then(r=>r.json()).catch(e=>({hiba:e.message}));
 const mezo=(c,nev,ert,o='',t='input')=>`<label class="mezo ${o}">${c}${t==='textarea'?`<textarea rows="4" name="${nev}">${v(ert)}</textarea>`:`<input name="${nev}" value="${v(ert)}">`}</label>`;
 let U=null,piszkos=false;
 const elhagy=()=>!piszkos||confirm('A módosításaid nincsenek elmentve. Eldobod őket?');
@@ -311,7 +308,7 @@ async function kiprobal(b){
   b.disabled=true;b.textContent='Indul…';
   const r=await kuld('kiprobal?'+new URLSearchParams({emu,f:g.nev,benne,gep:$('#kpgep').value,bov:$('#kpbov').value,kart:$('#kpkart').value,...TELJES?{teljes:1}:{}}),g.forras);
   b.disabled=false;b.textContent=s;if(r.hiba)return uzen(r.hiba);
-  if(r.zip)open(webcim({hol:'../kiprobal/'+r.zip},{...r.x,zip:r.zip},r.K));
+  if(r.zip)open(webcim({hol:'../kiprobal/'+r.zip},{...r.x,zip:r.zip},r.K),'_blank','noopener');
   const kart=r.x.dos||r.x.upmc?`${!r.x.dos?'':r.potolt?'A lemezen nem volt COMMAND.COM, a kipróbált másolatra rátettem. ':r.cmd?'':'Ezen a lemezen nincs COMMAND.COM, és nem fér rá, vagy a gyűjteményben sincs. A VT-DOS addig kéri, amíg olyan lemezt nem teszel be, amelyiken van. '}${r.x.upmc&&emu==='win'?'A * jelnél nyomj RETURN-t. ':''}Az A> után a program nevét írd be${r.com.length?', például: '+r.com.slice(0,6).join(', '):''}.`:'';
   $('#kpuzen').textContent=kart;
   uzen(`Elindult az ${EMU[emu].n==='Ep128web'?'Ep128webben':'emulátorban ('+EMU[emu].n+')'}: ${nev}`);
@@ -322,7 +319,9 @@ function lelet(L){talalt=L;$('#kpuzen').textContent='';$('#kpbeall').hidden=!HEL
 const lemezkep=(nev,b)=>{const L=/\.(dsk|img)$/i.test(nev)&&lemezFajlok(b);return L?{nev,meret:b.length,crc:'',lemez:L.map(f=>({nev:f.nev,meret:f.adat.length,crc:crcje(f.nev,f.adat)}))}:null};
 async function kibont(b,z){   // egy fájl a zipből
   const d=new DataView(b.buffer,b.byteOffset,b.length),o=z.hely+30+d.getUint16(z.hely+26,true)+d.getUint16(z.hely+28,true),r=b.subarray(o,o+z.tomor);
-  return z.mod?new Uint8Array(await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):r;
+  if(!z.mod)return r;
+  const R=[];let n=0;for await(const x of new Blob([r]).stream().pipeThrough(new DecompressionStream('deflate-raw'))){if((n+=x.length)>2**28)throw Error('A zip kibontva túl nagy.');R.push(x)}
+  return new Uint8Array(await new Blob(R).arrayBuffer());
 }
 async function beolvas(fs){
   const L=[];
@@ -361,17 +360,17 @@ const EMUOLDAL={win:'http://gaia.atilia.eu/downloads.html',free:'https://github.
 let UJEMU={};   // amit az „Új változat keresése” talált
 function utak(){$('#utak').innerHTML=[['WinTVC','win'],['freeTVC','free'],['Ep128web','']].map(([n,e])=>{
   const jo=!e||VAN[e],hol=!e?'A program része, a legfrissebb változat az internetről töltődik.':VAN.utak?(VAN[e]?VAN.utak[e]:e==='win'&&VAN.rendszer!=='win32'?'Csak Windowson fut.':'Nincs meg. Ide kell tenni: '+VAN.utak[e]):'Az asztali program mellett, az emulatorok mappában.';
-  const u=UJEMU[e],uj=u&&(u.hiba?`<small class="gond">${v(u.hiba.replace(/\.?$/,'.'))}</small>`:'')+(u.van?`<button class="masod" data-emufriss="${e}">Frissítés: ${v(u.uj)}</button>${e==='win'?'<small>A szerző oldaláról (gaia.atilia.eu), titkosítatlan kapcsolaton.</small>':''}`:u.hiba?'':'<small>Ez a legújabb.</small>')
+  const u=UJEMU[e],uj=u&&(u.hiba?`<small class="gond">${v(u.hiba.replace(/\.?$/,'.'))}</small>`:'')+(u.van?`<button class="masod" data-emufriss="${e}">Frissítés: ${v(u.uj)}</button>${e==='win'?'<small>A tvc.homeserver.hu-ról, ellenőrizve.</small>':''}`:u.hiba?'':'<small>Ez a legújabb.</small>')
     +(u.hiba?`<a class="masod" href="${EMUOLDAL[e]}" target="_blank" rel="noopener">Letöltőoldal megnyitása</a><small>Kézi frissítés: a letöltött ${e==='free'?'zipben lévő mappa':'zip'} tartalmát másold a fenti mappába, a régi fájlokra.</small>`:'');
   return `<div class="ut"><strong>${n} ${v(VAN.valtozat?.[e]||'')}</strong><span>${v(hol)}${uj?`<span class="ujemu">${uj}</span>`:''}</span><b class="${jo?'igen':'nem'}">${VAN.utak?(jo?'megvan':'nincs'):''}</b></div>`}).join('')}
 utak();if(HELYBEN)fetch('emulatorok').then(r=>r.json()).then(x=>{VAN=x;utak();$('#verzio').textContent='TVC-tár '+x.verzio;
   $('#kpemu').innerHTML=['web','free','win'].filter(e=>e==='web'||VAN[e]).map(e=>`<option value="${e}">${EMU[e].n}</option>`).join('');const k=localStorage.getItem('tvctar.kpemu');if(k==='web'||VAN[k])$('#kpemu').value=k;
-  $('#emukeres').hidden=!VAN.win&&!VAN.free;
+  $('#emukeres').hidden=!VAN.win&&!VAN.free;$('#netkiad').hidden=!VAN.kiado;
   $('#kpkart').onchange=e=>{if(e.target.value==='VT-DOS')$('#kpgep').value='64k+'};
   $('#kpemu').onchange=e=>localStorage.setItem('tvctar.kpemu',e.target.value)});
 
-$('#emukeres').addEventListener('click',async()=>{const b=$('#emukeres'),s=b.textContent;b.disabled=true;b.textContent='Keresés…';const r=await kuld('emufriss/megnez',{});b.disabled=false;b.textContent=s;if(r.hiba)return uzen(r.hiba);for(const [e,u] of Object.entries(r)){VAN.valtozat[e]=u.most;if(u.hiba)u.hiba='Nem sikerült megnézni, van-e újabb: '+u.hiba}UJEMU=r;utak();
-  const g=Object.keys(r).filter(e=>r[e].hiba);if(g.length)uzen(g.map(e=>EMU[e].n).join(' és ')+': gond volt az új változat keresésével.')});
+$('#emukeres').addEventListener('click',async()=>{const b=$('#emukeres'),s=b.textContent;b.disabled=true;b.textContent='Keresés…';const r=await kuld('emufriss/megnez',{});b.disabled=false;b.textContent=s;if(r.hiba)return uzen(r.hiba);for(const [e,u] of Object.entries(r))VAN.valtozat[e]=u.most;UJEMU=r;utak();
+  const g=Object.keys(r).filter(e=>r[e].gond);if(g.length)uzen(g.map(e=>EMU[e].n).join(' és ')+': gond volt az új változat keresésével.')});
 $('#utak').addEventListener('click',async e=>{const b=e.target.closest('[data-emufriss]');if(!b)return;const emu=b.dataset.emufriss;$$('[data-emufriss]').forEach(x=>x.disabled=true);$('#emukeres').disabled=true;b.textContent='Letöltés…';
   const r=await kuld('emufriss/atvesz',{emu});$('#emukeres').disabled=false;if(r.hiba)UJEMU[emu].hiba=r.hiba;else{VAN.valtozat[emu]=r.verzio;UJEMU[emu]={}}utak();uzen(r.hiba||`${EMU[emu].n}: frissítve erre: ${r.verzio}`)});
 
@@ -391,7 +390,7 @@ if(GY){
 }
 const hiany=f=>P.filter(f).length;$('#nincsev').textContent=hiany(p=>!p.e);$('#nincskesz').textContent=hiany(p=>p.k==='Ismeretlen');$('#nincsfajl').textContent=hiany(p=>p.v.some(x=>!x.f));
 // --- frissítés az internetről: előbb megmutatja, mi változna, és csak jóváhagyás után tölt le
-$('#netfriss').hidden=$('#netkiad').hidden=!HELYBEN;
+$('#netfriss').hidden=!HELYBEN;
 const nevsor=(cim,L)=>L.length?`<details><summary>${cim}: <b>${L.length}</b></summary><p>${L.map(v).join('<br>')}</p></details>`:'';
 const F=$('#frissdoboz');let folyik=false;
 F.addEventListener('cancel',e=>{if(folyik)e.preventDefault()});$('#fmegse').onclick=()=>F.close();
@@ -408,7 +407,7 @@ $('#fmehet').addEventListener('click',async()=>{folyik=true;$('#fmehet').hidden=
   $('#ftart').innerHTML=`<p>${v(vege)}</p>${nevsor('Kimaradt, mert nem jött le minden fájlja',r.kimaradt)}<p>${r.hibak.map(v).join('<br>')}</p><p>A következő frissítés újra megpróbálja.</p>`;
   $('#fmegse').hidden=false;$('#fmegse').textContent='Rendben';$('#fmegse').onclick=()=>ujratolt(vege)});
 $('#kiadgomb').addEventListener('click',async()=>{if(!elhagy())return;const b=$('#kiadgomb');b.disabled=true;$('#kiaderedmeny').textContent='Készül…';const r=await kuld('net/kiad',{});b.disabled=false;
-  $('#kiaderedmeny').textContent=r.hiba||`Kész: ${r.fajl} (${r.program} program)`});
+  $('#kiaderedmeny').textContent=r.hiba||`Kész: ${r.fajl} (${r.program} program, ${r.wintvc?'WinTVC '+r.wintvc:'WinTVC nélkül'}).${r.hianyzik.length?' Nincs meg: '+r.hianyzik.join(', '):''}`});
 $('#frissites').hidden=!HELYBEN||CSAKWIN;$$('[data-proba]').forEach(b=>b.hidden=HELYBEN);
 $('#frissites').addEventListener('click',async()=>{if(!elhagy())return;const b=$('#frissites'),s=b.textContent;b.disabled=true;b.textContent='Beolvasás…';
   const r=await kuld('frissites',{});b.disabled=false;b.textContent=s;if(r.hiba)uzen(r.hiba);else if(!r.megse)r.valtozat?ujratolt(`Átvéve a GameBase-ből: ${r.program} új program, ${r.valtozat} változat.`):uzen('A GameBase-ben nincs új program.')});

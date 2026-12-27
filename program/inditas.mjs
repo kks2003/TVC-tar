@@ -51,7 +51,8 @@ async function programok(){
 }
 const HIBAS={win:['256k++','2dfx'],free:[]};
 
-export const allapot=()=>({win:process.platform==='win32'&&existsSync(EXE.win),free:existsSync(path.join(FREECSOMAG,path.basename(EXE.free))),utak:EXE,rendszer:process.platform,verzio:app.getVersion()});
+export const KULCS=path.join(app.getPath('userData'),'kiado-kulcs.pem');   // l. alairas.mjs
+export const allapot=()=>({kiado:existsSync(KULCS),win:process.platform==='win32'&&existsSync(EXE.win),free:existsSync(path.join(FREECSOMAG,path.basename(EXE.free))),utak:EXE,rendszer:process.platform,verzio:app.getVersion()});
 
 // Egy zip: a saját gyűjteményből, ha ott nincs meg, a tvc.homeserver.hu-ról
 export async function zipje(zip,helyi){
@@ -73,6 +74,7 @@ export function melleklet(id,i){
 async function fajl(p,x){
   if(!x.zip)throw Error('Ehhez a programhoz nincs fájl a gyűjteményben.');
   const mappa=path.join(await programok(),(p.helyi?'helyi-':'')+mappanev(x.zip)),nev=path.join(mappa,...biztos(x.f).split('/'));
+  if(!path.resolve(nev).startsWith(mappa+path.sep))throw Error('Hibás fájlnév: '+x.f);
   const s=!p.helyi&&await fs.stat(hol('jatekok',x.zip)).catch(()=>null),forras=s?s.size+' '+Math.round(s.mtimeMs):'';
   if(existsSync(nev)&&(!forras||forras===await fs.readFile(path.join(mappa,'.forras'),'utf8').catch(()=>''))){const m=new Date;await fs.utimes(path.join(mappa,'.forras'),m,m).catch(()=>{});return nev}
   const b=await zipje(x.zip,p.helyi);
@@ -120,6 +122,8 @@ async function erintetlen(m,zip){
 }
 // a freeTVC ékezetes fájlnevet sem nyit meg
 const biztos=n=>process.platform==='win32'?n.replaceAll('\\','/').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^ -~]/g,'_'):n;
+// A freeTVC szkriptje fájlt is tud írni, ezért a begépelt névben nem lehet idézőjel, \ és sorvég (a TVC-s nevekben nincs is ilyen).
+const gepel=n=>{if(/["\\\x00-\x1f\x7f]/.test(n)||n.length>40)throw Error('Hibás programnév.');return n};
 // Amit a lemezes és a 256k++ programokhoz elő kell készíteni (az okok: terv/parancs.js)
 async function elokeszit(x,K,f){
   const o={},mappa=path.dirname(f),lemez=/\.(dsk|img)$/i.test(f);
@@ -134,7 +138,7 @@ async function elokeszit(x,K,f){
   }
   if(x.nev&&lemez){   // a lemez nem első programja
     o.nev=x.nev;o.szkript=path.join(mappa,'inditas-'+x.nev.replace(/\W/g,'_')+'.txt');
-    await fs.writeFile(o.szkript,`keybuf "${'\\n'.repeat(20)}LOAD \\"${x.nev}\\"${'\\n'.repeat(16)}RUN\\n"\n`);
+    await fs.writeFile(o.szkript,`keybuf "${'\\n'.repeat(20)}LOAD \\"${gepel(x.nev)}\\"${'\\n'.repeat(16)}RUN\\n"\n`);
   }
   if(x.upmc){   // a cartridge a * után RETURN-re vár; az A> jelnél a fölösleges RETURN nem csinál semmit
     o.szkript=path.join(mappa,'upm-inditas.txt');await fs.writeFile(o.szkript,`keybuf "${'\\n'.repeat(40)}"\n`);
@@ -143,7 +147,7 @@ async function elokeszit(x,K,f){
     if(!elso)throw Error('A lemezen nincs indítható program.');
     o.szkript=path.join(mappa,'upm-inditas.txt');
     o.nev=elso.nev.replace(/\.cas$/i,'');
-    await fs.writeFile(o.szkript,`keybuf "${n(20)}LOAD \\"${o.nev}\\"${n(16)}RUN\\n"\n`);
+    await fs.writeFile(o.szkript,`keybuf "${n(20)}LOAD \\"${gepel(o.nev)}\\"${n(16)}RUN\\n"\n`);
   }
   return o;
 }

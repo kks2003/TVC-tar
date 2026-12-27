@@ -51,7 +51,14 @@ A Szerkesztés lap „Frissítés az internetről” gombja letölti a `https://
 
 A szerkesztőben felvett fájlt a program zipbe csomagolja, ha nem az, így a `html/gamezip/` mappába mindig zip kerül.
 
-A feltöltendő `katalogus.json` az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt készül, a program melletti `upload/` mappába (Linuxon és macOS-en a felhasználói adatok közé). Ablak nélkül: `TVC-tar --kiadas`.
+A feltöltendő `katalogus.json` az Emulátorok lap alján, „Az internetes adatbázis karbantartása” alatt készül, a program melletti `upload/` mappába (Linuxon és macOS-en a felhasználói adatok közé). Ez a rész csak azon a gépen látszik, amelyiken ott van a kiadói kulcs. Ablak nélkül: `TVC-tar --kiadas`. Új WinTVC-hez a kipróbált `WinTVC<verzió>.zip` fájlt előbb ugyanebbe a mappába kell tenni; utána az `upload/` teljes tartalma a `tvctar/` mappába megy.
+
+## Biztonság
+
+- **Aláírás:** a `katalogus.json` alá van írva (Ed25519, `program/alairas.mjs`), és benne van minden zip, kép és a WinTVC SHA-256 összege. A program csak az aláírt adatbázist fogadja el, régebbit nem, mint amit már átvett, és az eltérő összegű fájlt kihagyja. A titkos kulcs a kiadó gépén van (Windowson `%APPDATA%\TVC-tár\kiado-kulcs.pem`), ebben a tárolóban soha.
+- **Emulátorok:** a WinTVC az aláírt adatbázisban lévő összeggel, a freeTVC a GitHub-kiadás összegével ellenőrizve települ. A WinTVC szerzőjének oldala titkosítatlan, onnan csak az derül ki, van-e újabb.
+- **Ep128web:** saját címen (`tvctar://app/emu/`) fut, a gyűjteményhez és a program műveleteihez (`tvctar://tar/`) nem fér hozzá. Kamerát, mikrofont, helyadatot egyik ablak sem kaphat.
+- **Bejövő adatok:** a program ellenőrzi az adatbázis minden mezőjét, a zipekből pedig legfeljebb 256 MB-ot bont ki.
 
 ## A weboldal programoldalai
 
@@ -107,7 +114,7 @@ A mappát egy meglévő GameBase-telepítésből ez állítja össze (az eredeti
 node program/emulatorok.mjs "C:/GameBase/Videoton TV Computer (WinTVC)/Emu" kesz/TVC-tar-win32-x64
 ```
 
-**Frissítés:** az Emulátorok oldal „Új változat keresése” gombja a freeTVC-t a GitHubról (SHA-256 összeggel ellenőrizve), a WinTVC-t a szerzője oldaláról (gaia.atilia.eu, titkosítatlan, összeg nincs) hozza le. A beállítások és a mellé tett ROM-ok maradnak (`program/emufriss.mjs`).
+**Frissítés:** az Emulátorok oldal „Új változat keresése” gombja a freeTVC-t a GitHubról (SHA-256 összeggel ellenőrizve), a WinTVC-t a tvc.homeserver.hu-ról (az aláírt adatbázisban lévő összeggel ellenőrizve) hozza le. A beállítások és a mellé tett ROM-ok maradnak (`program/emufriss.mjs`).
 
 **Továbbadás:** az emulátorok szándékosan nincsenek a tárolóban. A freeTVC GPLv3-as, a licencével együtt továbbadható; a WinTVC leírásában nincs továbbadási engedély, ahhoz Grósz Attila hozzájárulása kell. A rendszer-ROM-ok a Videotoné.
 

@@ -9,7 +9,7 @@ import {becsomagol} from './zip.mjs';
 
 const ITT=path.dirname(import.meta.dirname);
 export const TIPUSOK={jatekok:/\.(zip|cas|dsk|img|crt|bin|wav|ttp)$/i,kepek:/\.(gif|png|jpe?g|webp)$/i,mellekletek:/\.(jpe?g|png|gif|bmp|pdf|txt|zip)$/i};
-const BOVITOK=['256k++','VT-DOS','UPM','GameCard','Multichip','2dfx'];
+export const BOVITOK=['256k++','VT-DOS','UPM','GameCard','Multichip','2dfx'];
 let K=null,HELY='',GYARI='';
 const kis=s=>s.toLowerCase();
 // gyari: a programmal együtt települt, írásvédett gyűjtemény (Linux, macOS); ami a sajátban nincs meg, azt onnan vesszük

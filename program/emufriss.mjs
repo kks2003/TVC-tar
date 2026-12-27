@@ -1,32 +1,41 @@
 // A WinTVC és a freeTVC frissítése a szerzőik oldaláról. (Az Ep128web magától mindig a legfrissebb, l. fo.mjs: emulator.)
 // freeTVC: a GitHubra tett legújabb kiadás, a mellé adott SHA-256 összeggel ellenőrizve.
-// WinTVC: Grósz Attila letöltőoldala; ez titkosítatlan, és összeg sincs hozzá, ezért csak a felhasználó kérésére töltjük le.
+// WinTVC: a tvc.homeserver.hu-ra tett, kipróbált változat, az aláírt adatbázisban lévő összeggel ellenőrizve (l. net.mjs: kiad).
+// A szerző letöltőoldala titkosítatlan, ezért onnan semmit nem telepítünk, csak szólunk, ha ott már újabb van.
 // Csak a csomagban lévő fájlokat írja felül; a beállítások és a mellé tett ROM-ok (l. emulatorok.mjs) maradnak.
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {EXE,allapot,freeKesz} from './inditas.mjs';
-import {letolt} from './net.mjs';
+import {exeverzio,letolt,wintvc} from './net.mjs';
 import {kicsomagol} from './zip.mjs';
 
 const WINOLDAL='http://gaia.atilia.eu/downloads.html',KIADAS='https://github.com/LaM3rzLG/FreeTVC/releases/';
 const NEV={win:'WinTVC',free:'freeTVC'};
 const ujabb=(a,b)=>a.localeCompare(b,'en',{numeric:true})>0;
-const exeverzio=b=>/v(\d+(?:\.\d+)+)\0/.exec(b.toString('utf16le'))?.[1]||'';   // „Emulátor v1.4.2” a névjegyében
 export async function valtozatok(){
   const van=allapot(),be=f=>fs.readFile(f).catch(()=>Buffer.alloc(0)),O={};
   if(van.win)O.win=exeverzio(await be(EXE.win));
   if(van.free){await freeKesz();O.free=/^## (\d[\d.]*)/m.exec((await be(path.join(path.dirname(EXE.free),'CHANGELOG.md'))).toString('utf8'))?.[1]||''}
   return O;
 }
+// mi van a szerző oldalán: kint a legnagyobb verzió, mas egy szokatlan nevű csomag (lehet, hogy az az új)
+async function szerzonel(){
+  const t=(await letolt(WINOLDAL,10000)).toString('latin1');
+  const L=[...t.matchAll(/href="([^"]*wintvc[^"\/]*\.(?:zip|7z|rar|exe))"/gi)].map(m=>{const nev=m[1].split('/').pop();return {nev,verzio:/^WinTVC(\d+(?:\.\d+)+)\.zip$/i.exec(nev)?.[1]}});
+  return {kint:L.filter(x=>x.verzio).map(x=>x.verzio).sort((a,b)=>ujabb(a,b)?-1:1)[0],mas:L.find(x=>!x.verzio)?.nev};
+}
+const megnezve=(f,most)=>{
+  if(ujabb(f.verzio,most))return {uj:f.verzio,van:true};
+  const n=f.mas||f.kint&&ujabb(f.kint,most)&&ujabb(f.kint,f.verzio)&&'WinTVC '+f.kint;
+  return n?{hiba:`A szerző oldalán van egy csomag (${n}), ami még nincs kipróbálva, ezért magától nem települ.`}:{uj:f.verzio,van:false};
+};
 const FORRAS={
   async win(){
-    const t=(await letolt(WINOLDAL,20000)).toString('latin1');
-    const mind=[...t.matchAll(/href="([^"]*wintvc[^"\/]*\.(?:zip|7z|rar|exe))"/gi)].map(m=>{const cim=new URL(m[1],WINOLDAL),nev=cim.pathname.split('/').pop();return {cim,nev,verzio:cim.host==='gaia.atilia.eu'&&/^WinTVC(\d+(?:\.\d+)+)\.zip$/i.exec(nev)?.[1]}});
-    const L=mind.filter(x=>x.verzio).sort((a,b)=>ujabb(a.verzio,b.verzio)?-1:1),mas=mind.find(x=>!x.verzio);
-    if(!L.length)throw Error(mas?`a letöltőoldalon lévő csomagot nem ismerem fel (${mas.nev})`:'a letöltőoldalon nem találom');
-    return {verzio:L[0].verzio,cim:L[0].cim.href,mas:mas?.nev};   // mas: szokatlan nevű csomag, lehet, hogy az az új
+    const [w,o]=await Promise.all([wintvc(),szerzonel().catch(()=>({}))]);
+    if(!w)throw Error('az internetes adatbázisban nincs WinTVC');
+    return {...w,...o};
   },
   async free(){
     const rendszer={win32:'windows-x64.zip',linux:'linux-x86_64.tar.gz',darwin:`macos-${process.arch==='arm64'?'arm64':'x86_64'}.zip`}[process.platform];
@@ -37,10 +46,10 @@ const FORRAS={
   }};
 export async function megnez(){
   const van=await valtozatok();
-  return Object.fromEntries(await Promise.all(Object.keys(van).map(async e=>[e,{most:van[e],...await FORRAS[e]().then(f=>ujabb(f.verzio,van[e])||!f.mas?{uj:f.verzio,van:ujabb(f.verzio,van[e])}:{hiba:`a letöltőoldalon van egy csomag, amit nem ismerek fel (${f.mas})`},h=>({hiba:h.message}))}])));
+  return Object.fromEntries(await Promise.all(Object.keys(van).map(async e=>[e,{most:van[e],...await FORRAS[e]().then(f=>megnezve(f,van[e]),h=>({gond:true,hiba:'Nem sikerült megnézni, van-e újabb: '+h.message}))}])));
 }
 function tarbol(gz){   // tar.gz -> [{nev, adat}]
-  const b=zlib.gunzipSync(gz),sz=(o,n)=>b.toString('utf8',o,o+n).split('\0')[0],L=[];
+  const b=zlib.gunzipSync(gz,{maxOutputLength:2**28}),sz=(o,n)=>b.toString('utf8',o,o+n).split('\0')[0],L=[];
   for(let o=0;o+512<=b.length&&b[o];){
     const n=parseInt(sz(o+124,12),8),elo=sz(o+257,5)==='ustar'?sz(o+345,155):'',tip=b[o+156];
     if(tip===48||tip===0)L.push({nev:(elo?elo+'/':'')+sz(o,100),adat:b.subarray(o+512,o+512+n)});
@@ -55,7 +64,7 @@ export async function frissit(emu){
   const nev=NEV[emu],hiba=e=>{throw Error(`${nev}: ${e.message}.`)},regi=(await valtozatok())[emu],f=await FORRAS[emu]().catch(hiba);
   if(!ujabb(f.verzio,regi))return {verzio:regi};
   const b=await letolt(f.cim,300000).catch(hiba);
-  if(f.osszeg&&crypto.createHash('sha256').update(b).digest('hex')!==f.osszeg)throw Error(`${nev}: a letöltött csomag sérült, nem telepítettem.`);
+  if(crypto.createHash('sha256').update(b).digest('hex')!==f.osszeg)throw Error(`${nev}: a letöltött csomag sérült, nem telepítettem.`);
   let L;try{L=(f.cim.endsWith('.zip')?kicsomagol:tarbol)(b)}catch{throw Error(`${nev}: a letöltött csomag hibás, nem telepítettem.`)}
   if(emu==='free')L=L.filter(x=>!/(^|\/)(\._|__MACOSX)/.test(x.nev)).map(x=>({...x,nev:x.nev.replace(/^(\.\/)?[^/]+\//,'')}));   // a csomag külső mappája nélkül
   const mappa=path.dirname(EXE[emu]),fo=path.basename(EXE[emu]),exe=L.find(x=>x.nev===fo);
