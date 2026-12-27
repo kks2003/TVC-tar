@@ -133,6 +133,7 @@ details summary{cursor:pointer;padding:6px 0;font-weight:600}.tartalom>td{paddin
 #tudas th,#tudas td{padding:10px 14px 10px 0}#tudas thead th{font-size:17px;color:var(--ink)}#tudas tbody th{color:var(--ink);font-size:15px}
 .nem{color:var(--halk)}.igen{font-weight:700;color:var(--jo)}
 .ut{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--vonal)}
+.ujemu a.masod{display:inline-flex;align-items:center;color:inherit;text-decoration:none}.ujemu .gond{flex-basis:100%;color:var(--rossz);font-weight:600}
 .ujemu{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}
 #tudas .csoport th{padding-top:22px;font-size:17px}#tudas td{vertical-align:top}#tudas tbody th{vertical-align:top}
 .ut input{width:100%;height:40px;border:1px solid var(--vonal);border-radius:4px;background:var(--lap);padding:0 10px}

@@ -23,9 +23,10 @@ export async function valtozatok(){
 const FORRAS={
   async win(){
     const t=(await letolt(WINOLDAL,20000)).toString('latin1');
-    const L=[...t.matchAll(/href="([^"]*\/WinTVC(\d+(?:\.\d+)+)\.zip)"/gi)].map(m=>({cim:new URL(m[1],WINOLDAL),verzio:m[2]})).filter(x=>x.cim.host==='gaia.atilia.eu').sort((a,b)=>ujabb(a.verzio,b.verzio)?-1:1);
-    if(!L.length)throw Error('a letöltőoldalon nem találom');
-    return {verzio:L[0].verzio,cim:L[0].cim.href};
+    const mind=[...t.matchAll(/href="([^"]*wintvc[^"\/]*\.(?:zip|7z|rar|exe))"/gi)].map(m=>{const cim=new URL(m[1],WINOLDAL),nev=cim.pathname.split('/').pop();return {cim,nev,verzio:cim.host==='gaia.atilia.eu'&&/^WinTVC(\d+(?:\.\d+)+)\.zip$/i.exec(nev)?.[1]}});
+    const L=mind.filter(x=>x.verzio).sort((a,b)=>ujabb(a.verzio,b.verzio)?-1:1),mas=mind.find(x=>!x.verzio);
+    if(!L.length)throw Error(mas?`a letöltőoldalon lévő csomagot nem ismerem fel (${mas.nev})`:'a letöltőoldalon nem találom');
+    return {verzio:L[0].verzio,cim:L[0].cim.href,mas:mas?.nev};   // mas: szokatlan nevű csomag, lehet, hogy az az új
   },
   async free(){
     const rendszer={win32:'windows-x64.zip',linux:'linux-x86_64.tar.gz',darwin:`macos-${process.arch==='arm64'?'arm64':'x86_64'}.zip`}[process.platform];
@@ -36,7 +37,7 @@ const FORRAS={
   }};
 export async function megnez(){
   const van=await valtozatok();
-  return Object.fromEntries(await Promise.all(Object.keys(van).map(async e=>[e,await FORRAS[e]().then(f=>({uj:f.verzio,van:ujabb(f.verzio,van[e])}),h=>({hiba:h.message}))])));
+  return Object.fromEntries(await Promise.all(Object.keys(van).map(async e=>[e,{most:van[e],...await FORRAS[e]().then(f=>ujabb(f.verzio,van[e])||!f.mas?{uj:f.verzio,van:ujabb(f.verzio,van[e])}:{hiba:`a letöltőoldalon van egy csomag, amit nem ismerek fel (${f.mas})`},h=>({hiba:h.message}))}])));
 }
 function tarbol(gz){   // tar.gz -> [{nev, adat}]
   const b=zlib.gunzipSync(gz),sz=(o,n)=>b.toString('utf8',o,o+n).split('\0')[0],L=[];
