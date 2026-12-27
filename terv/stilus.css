@@ -66,7 +66,7 @@ th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--vonal);vertical-align
 .adat .ki{margin-top:4px;color:var(--halk)}.adat .leiras{margin-top:10px}
 .vn{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;min-width:0}
 .bovitok{border:0;padding:0;margin:12px 0 0}.bovitok legend{padding:0;font-weight:600;margin-bottom:2px}.bovitok label{display:inline-flex;align-items:center;gap:8px;min-height:34px;margin-right:18px;cursor:pointer}.bovitok input{width:18px;height:18px;margin:0;accent-color:var(--keret2)}
-.teendo2{margin:10px 0 0;font-size:15px}
+.teendo2{margin:10px 0 0;font-size:15px}.tulnagy{margin:8px 0 0;font-size:15px;font-weight:600}td .tulnagy{margin:4px 0 0;font-size:13px;white-space:normal}
 .valtozat{display:grid;grid-template-columns:20px minmax(0,1fr);gap:2px 8px;align-items:center;padding:7px 8px;border-radius:4px;cursor:pointer}
 .valtozat:hover{background:var(--oldal)}.valtozat:has(:checked){background:var(--jel)}
 .valtozat input{accent-color:var(--piros);width:16px;height:16px;margin:0}.valtozat .cimkek{margin:0;justify-content:flex-end}
