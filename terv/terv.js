@@ -143,7 +143,7 @@ async function indit(){
   if(A.emu==='web')return uzen(teendo(p,x));
   if(!HELYBEN)return uzen(`A(z) ${n} az asztali TVC-tár programból indítható.`);
   const b=$('#start');b.disabled=true;b.textContent='Indul…';
-  const r=await fetch('indit',{method:'POST',body:JSON.stringify({emu:A.emu,id:p.id,val:A.val,teljes:TELJES,ki:x.jobb.filter(j=>!be(p,x,j))})}).then(r=>r.json()).catch(e=>({hiba:e.message}));
+  const r=await kuld('indit',{emu:A.emu,id:p.id,val:A.val,teljes:TELJES,ki:x.jobb.filter(j=>!be(p,x,j))});
   if(b.isConnected){b.disabled=false;b.textContent='Indítás'}
   uzen(r.hiba||`A ${n} elindult: ${p.c}, ${x.n}.`);
 }
@@ -162,7 +162,7 @@ $('#reszlet').addEventListener('click',e=>{const k=e.target.closest('[data-kep]'
   if(e.target.id==='vissza')$('#reszlet').classList.remove('nyitva');
   if(e.target.id==='szerk'){$('#reszlet').classList.remove('nyitva');location.hash='szerkeszto'}
   if(e.target.id==='start')indit();
-  const m=e.target.closest('[data-mell]');if(m)fetch('melleklet',{method:'POST',body:JSON.stringify({id:A.id,i:+m.dataset.mell})}).then(r=>r.json()).then(r=>{if(r.hiba)uzen(r.hiba)})});
+  const m=e.target.closest('[data-mell]');if(m)kuld('melleklet',{id:A.id,i:+m.dataset.mell}).then(r=>{if(r.hiba)uzen(r.hiba)})});
 $('#reszlet').addEventListener('change',e=>{if(e.target.id==='teljes'){TELJES=e.target.checked;localStorage.setItem('tvctar.teljes',TELJES?'1':'');alul();$('#teljes').focus()}if(e.target.name==='val'){A.val=+e.target.value;const k=P0(A.id).v[A.val].kep;if(k!=null){A.kep=k;kepresz()}alul();$(`[name=val][value="${A.val}"]`).focus()}if(e.target.name==='bov'){const p=P0(A.id),k=p.id+'|'+p.v[A.val].n+'|'+e.target.value;e.target.checked?KI.delete(k):KI.add(k);alul();$(`[name=bov][value="${e.target.value}"]`).focus()}if(e.target.id==='emu'){A.kedvenc=e.target.value;alul();$('#emu').focus()}});
 
 // --- szerkesztő: U a szerkesztett program munkapéldánya, a mentésig csak itt változik

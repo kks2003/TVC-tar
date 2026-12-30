@@ -1,7 +1,7 @@
 {
   "name": "tvc-tar",
   "productName": "TVC-tár",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Videoton TV-Computer programok katalógusa",
   "private": true,
   "type": "module",
