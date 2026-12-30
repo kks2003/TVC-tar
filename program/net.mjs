@@ -1,7 +1,7 @@
 // Frissítés az internetről. Egyetlen forrása a tvctar/katalogus.json: ebből derül ki, mi új vagy más; a kiszolgáló mappáit nem nézi.
 // Csak az új vagy megváltozott programok zipjeit és képeit tölti le. Háromfelé hasonlít: a kiadott adatbázis, az előző kiadás
 // (alap.json) és a saját gyűjtemény. Ami csak nálunk van meg, vagy amit a felhasználó átírt, az marad; amit törölt, nem jön vissza.
-// A mellékletekkel nem foglalkozik.
+// A külön fájlban lévő mellékletekkel nem foglalkozik; a zipben lévők (dok) a zippel együtt jönnek.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {jellemzok} from './gyujtemeny.mjs';
@@ -40,7 +40,7 @@ export function ellenoriz(D){
     const jo=p&&sz(p.id)&&/^[a-z0-9][\w.-]*$/i.test(p.id)&&!id.has(p.id)&&[p.c,p.k,p.m,p.l].every(sz)&&p.c&&Number.isInteger(p.e)&&(!p.y||/^https?:\/\/\S+$/.test(p.y))&&[p.y,p.ny,p.er].every(x=>x===undefined||sz(x))
       &&Array.isArray(p.p)&&p.p.every(sz)&&Array.isArray(p.v)&&p.v.length&&p.v.every(v=>Array.isArray(v)&&[v[0],v[1],v[2],v[4],v[5]].every(sz)&&Number.isInteger(v[3])&&[v[6]||[],v[7]||[]].every(L=>Array.isArray(L)&&L.every(sz))&&(v[8]===undefined||v[8]&&typeof v[8]==='object')
         &&/^\$?[0-9a-f]*$/i.test(v[4])&&/^64k\+?$/.test(v[5])&&[...v[6]||[],...v[7]||[]].every(k=>KAT.BOVITOK.includes(k))&&!/[\x00-\x1f]|(^|[\\/])\.\.([\\/]|$)|^[\\/]|:/.test(v[2])
-        &&Object.entries(v[8]||{}).every(([k,x])=>k==='nev'?sz(x)&&/^[^"\\\x00-\x1f\x7f]{1,40}$/.test(x):['kep','ga','dos','nagy','fekete'].includes(k)&&Number.isInteger(x)))
+        &&Object.entries(v[8]||{}).every(([k,x])=>k==='nev'?sz(x)&&/^[^"\\\x00-\x1f\x7f]{1,40}$/.test(x):k==='dok'?Array.isArray(x)&&x.length<=50&&x.every(KAT.dokjo):['kep','ga','dos','nagy','fekete'].includes(k)&&Number.isInteger(x)))
       &&fajllista(p).every(f=>{const [fajta,...n]=f.split('/');return n.length===1&&!/[\\:*?"<>|\x00-\x1f]|^\./.test(n[0])&&KAT.TIPUSOK[fajta].test(n[0])});
     if(!jo)throw Error('Az internetes adatbázis hibás ennél a programnál: '+(p?.c||p?.id||'?'));
     id.add(p.id);delete p.x;

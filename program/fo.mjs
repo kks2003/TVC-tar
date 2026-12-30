@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {CSOMAG,KULCS,PROBAZIP,UPLOAD,allapot,indit,kiprobal,melleklet,osszes,takarit,zipje} from './inditas.mjs';
+import {CSOMAG,KULCS,PROBAZIP,UPLOAD,allapot,dokumentum,indit,kiprobal,melleklet,osszes,takarit,zipje} from './inditas.mjs';
 import * as KAT from './katalogus.mjs';
 import * as NET from './net.mjs';
 import * as EMUFRISS from './emufriss.mjs';
@@ -50,7 +50,7 @@ IRO.frissites=sorban(muvelet(frissit));
 IRO['emufriss/megnez']=sorban(muvelet(EMUFRISS.megnez));IRO['emufriss/atvesz']=sorban(muvelet(async k=>EMUFRISS.frissit((await k.json()).emu)));
 IRO['net/megnez']=sorban(muvelet(NET.megnez));IRO['net/atvesz']=sorban(muvelet(NET.atvesz));
 IRO['net/kiad']=sorban(muvelet(async()=>{const o=await NET.kiad(UPLOAD,KULCS);shell.showItemInFolder(o.fajl);return o}));
-const MELLEKLET=muvelet(async k=>{const {id,i}=await k.json(),h=await shell.openPath(melleklet(id,i));if(h)throw Error(h)});
+const MELLEKLET=muvelet(async k=>{const {id,i,val}=await k.json(),h=await shell.openPath(val===undefined?melleklet(id,i):await dokumentum(id,val,i));if(h)throw Error(h)});
 // a gyűjteményt szkriptként más cím is betölthetné, ezért csak az olvassa, aki tudja a jelet; azt csak a saját lapunk kapja meg
 const JEL='?'+randomUUID(),JELES=/^(adatok|lemezek)\.js$/;
 async function helyi(ut){

@@ -42,7 +42,7 @@ A macOS-es program aláírását a `program/macalairas.mjs` készíti az [rcodes
 
 ## Frissítés az internetről
 
-A Szerkesztés lap „Frissítés az internetről” gombja letölti a `https://tvc.homeserver.hu/tvctar/katalogus.json` adatbázist, összeveti a sajáttal, és megmutatja, mi új és mi módosult. Magától soha nem indul el. Jóváhagyás után csak az új vagy megváltozott programok fájljait tölti le: a zipeket a `html/gamezip/`, a képeket a `html/gamepic/` mappából. A kiszolgáló mappáit nem nézi, csak az adatbázist, a mellékletekkel pedig nem foglalkozik.
+A Szerkesztés lap „Frissítés az internetről” gombja letölti a `https://tvc.homeserver.hu/tvctar/katalogus.json` adatbázist, összeveti a sajáttal, és megmutatja, mi új és mi módosult. Magától soha nem indul el. Jóváhagyás után csak az új vagy megváltozott programok fájljait tölti le: a zipeket a `html/gamezip/`, a képeket a `html/gamepic/` mappából. A kiszolgáló mappáit nem nézi, csak az adatbázist. A külön fájlként felvett mellékletekkel nem foglalkozik; a zipben lévő PDF és TXT viszont, ha a szerkesztőben a „PDF és TXT felvétele a zipből” gombbal melléklet lett, a zippel együtt mindenkihez eljut.
 
 - Ami csak a saját gyűjteményben van meg, az marad. Amit valaki átírt, az is marad, és amit törölt, nem jön vissza. Ehhez az utoljára átvett kiadás a `gyujtemeny/alap.json` fájlban van.
 - A lecserélt fájlok a `kuka/` mappába mennek.

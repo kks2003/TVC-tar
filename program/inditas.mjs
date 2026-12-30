@@ -2,12 +2,13 @@
 // a parancsot itt rakjuk össze a katalógusból, így a lapról tetszőleges parancsot nem lehet futtatni.
 import {app,net} from 'electron';
 import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {closeSync,existsSync,openSync,readFileSync} from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
-import {TIPUSOK,hol,nevek,nyit,programok as katalogus,van} from './katalogus.mjs';
+import {TIPUSOK,dokjo,hol,nevek,nyit,programok as katalogus,van} from './katalogus.mjs';
 import {csomag,kicsomagol} from './zip.mjs';
 
 const ITT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -67,6 +68,15 @@ export function melleklet(id,i){
   const f=hol('mellekletek',m);
   if(!TIPUSOK.mellekletek.test(f))throw Error('Ezt a mellékletet nem tudom megnyitni.');
   if(!existsSync(f))throw Error('Nincs meg a fájl: '+f);
+  return f;
+}
+// egy zipben lévő leírás: az ideiglenes mappába kerül, onnan nyitja meg a gép saját programja
+export async function dokumentum(id,val,i){
+  const p=katalogus().find(p=>p.id===id),v=p?.v?.[val],d=v?.[8]?.dok?.[i];if(!d||!dokjo(d))throw Error('Nincs ilyen melléklet.');
+  const x=kicsomagol(await zipje(v[1],p.helyi)).find(f=>f.nev===d[1]);if(!x)throw Error(`A ${v[1]} fájlban nincs ${d[1]}.`);
+  const mappa=path.join(app.getPath('temp'),'tvctar-dok',createHash('sha256').update(v[1]+'|'+d[1]).update(x.adat).digest('hex').slice(0,16));
+  const f=path.join(mappa,biztos(d[1]).split('/').pop().replace(/[<>:"|?*\\]/g,'_'));
+  if(!(await fs.readFile(f).catch(()=>null))?.equals(x.adat)){await fs.mkdir(mappa,{recursive:true});await fs.writeFile(f,x.adat)}   // ha épp nyitva van, nem írjuk felül
   return f;
 }
 // A program fájljai saját mappába kerülnek, mert a többrészesek innen töltik a folytatást. A lemezre mentett állás megmarad,

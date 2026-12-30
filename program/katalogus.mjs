@@ -9,6 +9,8 @@ import {becsomagol} from './zip.mjs';
 
 const ITT=path.dirname(import.meta.dirname);
 export const TIPUSOK={jatekok:/\.(zip|cas|dsk|img|crt|bin|wav|ttp)$/i,kepek:/\.(gif|png|jpe?g|webp)$/i,mellekletek:/\.(jpe?g|png|gif|bmp|pdf|txt|zip)$/i};
+// A zipben lévő leírások a változat „dok” mezőjében: [[név, út a zipben]…]. Nem másolódnak ki, ezért a zippel együtt mennek mindenhová.
+export const dokjo=d=>Array.isArray(d)&&d.length===2&&d.every(s=>typeof s==='string'&&s&&s.length<=300&&!/[\x00-\x1f]/.test(s))&&/\.(pdf|txt)$/i.test(d[1])&&!/(^|[\\/])\.\.([\\/]|$)|^[\\/]|:/.test(d[1]);
 export const BOVITOK=['256k++','VT-DOS','UPM','GameCard','Multichip','2dfx'];
 let K=null,HELY='',GYARI='';
 const kis=s=>s.toLowerCase();
@@ -95,6 +97,7 @@ export async function ment({id,p}){
     if(zip&&!r){const j=await jellemzok(zip,await fs.readFile(hol('jatekok',zip)),f);meret=j.meret;crc=j.crc;if(j.nagy)o.nagy=1;if(j.lemez)K.lemezek[zip+'|'+f]=j.lemez}
     if(Number.isInteger(w.kep)&&w.kep>=0&&w.kep<p.p.length)o.kep=w.kep;
     if(w.nev)o.nev=szoveg(w.nev,12).toUpperCase().replace(/["\\]/g,'');if(w.dos)o.dos=1;if(w.fekete)o.fekete=1;if(w.ga)o.ga=w.ga;
+    const dok=zip?(w.dok||[]).map(([n,u])=>[szoveg(n)||String(u).split('/').pop(),String(u)]).filter(dokjo).slice(0,50):[];if(dok.length)o.dok=dok;
     const lista=L=>(L||[]).filter(j=>BOVITOK.includes(j)),kell=lista(w.kell);
     V.push([szoveg(w.n)||'Alapváltozat',zip,f,meret,crc,w.gep==='64k+'?'64k+':'64k',kell,lista(w.jobb).filter(j=>!kell.includes(j)),o]);
   }
